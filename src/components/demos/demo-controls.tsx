@@ -95,7 +95,7 @@ function CopyLink({ path }: { path: string }) {
       <p className="break-all rounded-xl border bg-muted/40 px-3 py-2 text-xs">{path}</p>
       <CopyPreviewButton path={path} />
       <p className="text-xs text-muted-foreground">
-        Send this public URL to the client. It expires after 30 days and always shows an unofficial disclaimer.
+        Send this public URL to the client. The site looks like a finished company website. Links expire after 30 days.
       </p>
     </div>
   );
