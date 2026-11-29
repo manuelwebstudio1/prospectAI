@@ -10,9 +10,9 @@ export async function researchBusiness(input: {
   business: BusinessRecord;
   userNotes: string | null;
 }): Promise<IntelligencePipelineResult> {
-  const allowed = await consumeCredit(input.organizationId, "research");
+  const allowed = await consumeCredit(input.organizationId, "research", input.userId);
   if (!allowed) {
-    throw new Error("Research credits are exhausted.");
+    throw new Error("Research is blocked: the subscription is inactive or research credits are exhausted.");
   }
 
   const inspection = await getLatestInspection(input.organizationId, input.business.id);

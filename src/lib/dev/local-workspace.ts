@@ -13,9 +13,12 @@ import type {
   OutreachEventRecord,
   OutreachMessageRecord,
   PaymentRecord,
+  NotificationRecord,
   PlanOverride,
   PlatformSettings,
   ResearchRecord,
+  TrialClaimRecord,
+  UsageCounterRecord,
   WebhookEventRecord,
 } from "@/services/workspace/types";
 import type { DemoWebsiteRecord } from "@/services/demos/types";
@@ -53,6 +56,9 @@ export type LocalWorkspace = {
   aiUsage: AiUsageRecord[];
   credits: LocalCredits;
   activityLogs: ActivityLogRecord[];
+  notifications: NotificationRecord[];
+  trialClaims: Record<string, TrialClaimRecord>;
+  usageCounters: UsageCounterRecord[];
   suspendedUserIds: string[];
   platformSettings: PlatformSettings;
   planOverrides: Partial<Record<string, PlanOverride>>;
@@ -90,8 +96,11 @@ const empty = (): LocalWorkspace => ({
   aiUsage: [],
   credits: defaultCredits(),
   activityLogs: [],
+  notifications: [],
+  trialClaims: {},
+  usageCounters: [],
   suspendedUserIds: [],
-  platformSettings: { trial_days: 14, default_plan: "starter" },
+  platformSettings: { trial_days: 7, default_plan: "starter" },
   planOverrides: {},
   agentJobs: [],
   agentTasks: [],
@@ -143,7 +152,10 @@ async function readWorkspace(): Promise<LocalWorkspace> {
       credits: normalizeCredits(parsed.credits),
       activityLogs: parsed.activityLogs ?? [],
       suspendedUserIds: parsed.suspendedUserIds ?? [],
-      platformSettings: parsed.platformSettings ?? { trial_days: 14, default_plan: "starter" },
+      notifications: parsed.notifications ?? [],
+      trialClaims: parsed.trialClaims ?? {},
+      usageCounters: parsed.usageCounters ?? [],
+      platformSettings: parsed.platformSettings ?? { trial_days: 7, default_plan: "starter" },
       planOverrides: parsed.planOverrides ?? {},
       agentJobs: parsed.agentJobs ?? [],
       agentTasks: parsed.agentTasks ?? [],

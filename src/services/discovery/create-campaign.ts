@@ -9,6 +9,8 @@ export async function queueDiscoveryCampaign(user: CurrentUser, input: CampaignD
   if (!organizationId) {
     throw new Error("Complete onboarding before starting discovery.");
   }
+  const { assertCanRunRestricted } = await import("@/services/billing/entitlement");
+  await assertCanRunRestricted(organizationId, "discovery");
 
   const created = new Date().toISOString();
   const campaignId = crypto.randomUUID();

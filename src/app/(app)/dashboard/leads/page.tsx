@@ -42,9 +42,14 @@ export default async function LeadsPage({
             </Link>
           ) : null}
         </div>
-        <Button asChild>
-          <Link href="/dashboard/discovery">Discover more</Link>
-        </Button>
+        <div className="flex flex-wrap gap-2">
+          <Button asChild variant="outline">
+            <a href="/api/leads/export">Export CSV</a>
+          </Button>
+          <Button asChild>
+            <Link href="/dashboard/discovery">Discover more</Link>
+          </Button>
+        </div>
       </div>
       <div className="surface-card overflow-hidden">
         {leads.length === 0 ? (

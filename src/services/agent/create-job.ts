@@ -7,7 +7,7 @@ import type { CurrentUser } from "@/types";
 
 export type CreateAgentJobResult =
   | { ok: true; job: AgentJobRecord; needsConfirmation?: false }
-  | { ok: false; code: "missing_fields" | "needs_confirmation" | "insufficient_credits" | "conversation"; error: string; plan: AgentPlan; answer?: string };
+  | { ok: false; code: "missing_fields" | "needs_confirmation" | "insufficient_credits" | "subscription_required" | "conversation"; error: string; plan: AgentPlan; answer?: string };
 
 function nowIso() {
   return new Date().toISOString();
@@ -99,6 +99,16 @@ export async function createAgentJob(input: {
     throw new Error("Complete onboarding before running the agent.");
   }
   const plan = parseInstruction(input.instruction);
+  const { getEntitlement } = await import("@/services/billing/entitlement");
+  const entitlement = await getEntitlement(organizationId, input.user.email);
+  if (!entitlement.allowed && plan.mode !== "query") {
+    return {
+      ok: false,
+      code: "subscription_required",
+      error: entitlement.reason,
+      plan,
+    };
+  }
   if (plan.mode === "query") {
     const answer = await answerWorkspaceQuery(organizationId, plan);
     return { ok: false, code: "conversation", error: answer, plan, answer };

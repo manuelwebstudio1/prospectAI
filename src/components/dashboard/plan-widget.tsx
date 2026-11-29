@@ -20,7 +20,13 @@ export function PlanWidget({ plan }: { plan: PlanUsage }) {
         GHS {plan.monthlyGhs} <span className="text-sm font-medium text-muted-foreground">/ month</span>
       </p>
       <p className="mt-1 text-xs text-muted-foreground">
-        {plan.renewsOn ? `Renews on ${plan.renewsOn}` : "Trial — connect billing to start a paid plan"}
+        {plan.isTrial
+          ? plan.trialDaysLeft !== null && plan.trialDaysLeft > 0
+            ? `Trial ends in ${plan.trialDaysLeft} day${plan.trialDaysLeft === 1 ? "" : "s"}`
+            : "Free trial"
+          : plan.renewsOn
+            ? `Renews on ${plan.renewsOn}`
+            : "Paid period"}
       </p>
       <div className="mt-4">
         <div className="mb-1 flex items-center justify-between text-xs">

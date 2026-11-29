@@ -203,12 +203,43 @@ export type PaymentRecord = {
 export type LocalSubscriptionRecord = {
   organization_id: string;
   plan_slug: string;
-  status: "trialing" | "active" | "past_due" | "cancelled" | "paused" | "incomplete";
+  status: "trialing" | "active" | "past_due" | "cancelled" | "paused" | "incomplete" | "expired";
   billing_interval: "monthly" | "annual";
   current_period_start: string | null;
   current_period_end: string | null;
+  trial_starts_at: string | null;
+  trial_ends_at: string | null;
   last_external_ref: string | null;
   updated_at: string;
+};
+
+export type NotificationRecord = {
+  id: string;
+  organization_id: string | null;
+  user_id: string;
+  type: string;
+  title: string;
+  body: string | null;
+  href: string | null;
+  read_at: string | null;
+  dedupe_key: string | null;
+  created_at: string;
+};
+
+export type UsageCounterRecord = {
+  organizationId: string;
+  periodStart: string;
+  businessesDiscovered: number;
+  researchOperations: number;
+  websiteGenerations: number;
+  exportOperations: number;
+  creditsConsumed: number;
+};
+
+export type TrialClaimRecord = {
+  userId: string;
+  organizationId: string;
+  claimedAt: string;
 };
 
 export type ActivityLogRecord = {

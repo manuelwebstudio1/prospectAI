@@ -27,7 +27,14 @@ export async function POST(request: Request) {
 
   const result = await createAgentJob({ user, instruction, confirmed: Boolean(body?.confirmed) });
   if (!result.ok) {
-    const status = result.code === "needs_confirmation" ? 409 : result.code === "conversation" ? 200 : 400;
+    const status =
+      result.code === "needs_confirmation"
+        ? 409
+        : result.code === "conversation"
+          ? 200
+          : result.code === "subscription_required"
+            ? 402
+            : 400;
     return NextResponse.json(
       {
         type: result.code === "conversation" ? "conversation" : "error",

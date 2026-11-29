@@ -93,13 +93,18 @@ export function AppSidebar({
               Upgrade
             </Link>
           </div>
+          {plan.isTrial && plan.trialDaysLeft !== null ? (
+            <p className="mb-1 text-[11px] text-[#9a9289]">
+              Trial {plan.trialDaysLeft > 0 ? `${plan.trialDaysLeft} day${plan.trialDaysLeft === 1 ? "" : "s"} left` : "ended"}
+            </p>
+          ) : null}
           <p className="text-[11px] text-[#9a9289]">
-            Credits {plan.creditsUsed.toLocaleString()} / {plan.creditsTotal.toLocaleString()}
+            {plan.creditsRemaining.toLocaleString()} of {plan.creditsTotal.toLocaleString()} credits left
           </p>
           <div className="mt-2 h-1.5 overflow-hidden rounded-full bg-[#f3ebe3]">
             <div className="h-full rounded-full bg-[#e85a2a]" style={{ width: `${creditPct}%` }} />
           </div>
-          <p className="mt-1 text-right text-[11px] text-[#9a9289]">{creditPct}%</p>
+          <p className="mt-1 text-right text-[11px] text-[#9a9289]">{plan.usagePercent || creditPct}%</p>
         </div>
 
         <Link

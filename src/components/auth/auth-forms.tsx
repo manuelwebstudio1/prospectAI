@@ -60,7 +60,7 @@ export function RegisterForm() {
     <div>
       <h1 className="text-2xl font-bold tracking-tight">Create your workspace</h1>
       <p className="mt-1 text-sm text-muted-foreground">
-        14-day trial. After you sign up you land in your dashboard — no extra setup wall.
+        7-day trial. After you sign up you land in your dashboard — no extra setup wall.
       </p>
       <form action={action} className="mt-6 space-y-4">
         <DevNotice />

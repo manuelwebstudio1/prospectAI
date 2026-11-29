@@ -87,7 +87,7 @@ export async function sendOutreach(input: {
   });
   if (result.status === "sent") {
     const allowed = await consumeCredit(input.organizationId, "outreach");
-    if (!allowed) throw new Error("Outreach credits are exhausted.");
+    if (!allowed) throw new Error("Outreach is blocked: the subscription is inactive or credits are exhausted.");
   }
   const next: OutreachMessageRecord = {
     ...message,

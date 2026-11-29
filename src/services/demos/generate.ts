@@ -33,7 +33,7 @@ export async function generateDemoWebsite(input: {
   existing?: DemoWebsiteRecord | null;
 }): Promise<DemoWebsiteRecord> {
   const allowed = await consumeCredit(input.organizationId, "website_generation");
-  if (!allowed) throw new Error("Website generation credits are exhausted.");
+  if (!allowed) throw new Error("Website generation is blocked: the subscription is inactive or credits are exhausted.");
 
   const generated = await generateContent(input.research);
   const now = new Date();

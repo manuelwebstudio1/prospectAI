@@ -2,7 +2,9 @@
 
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
-import { Bell, Home, Menu, Moon, Search, Sun } from "lucide-react";
+import { Home, Menu, Moon, Search, Sun } from "lucide-react";
+import { NotificationBell } from "@/components/notifications/notification-bell";
+import type { NotificationRecord } from "@/services/workspace/types";
 import { useTheme } from "next-themes";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -25,7 +27,15 @@ function titleFromPath(pathname: string) {
   return last.replace(/-/g, " ").replace(/\b\w/g, (c) => c.toUpperCase());
 }
 
-export function AppHeader({ user, plan }: { user: CurrentUser; plan: PlanUsage }) {
+export function AppHeader({
+  user,
+  plan,
+  notifications = [],
+}: {
+  user: CurrentUser;
+  plan: PlanUsage;
+  notifications?: NotificationRecord[];
+}) {
   const pathname = usePathname();
   const router = useRouter();
   const { theme, setTheme } = useTheme();
@@ -69,9 +79,7 @@ export function AppHeader({ user, plan }: { user: CurrentUser; plan: PlanUsage }
       </div>
 
       <div className="ml-auto flex items-center gap-1.5">
-        <Button variant="ghost" size="icon" className="rounded-full" aria-label="Notifications">
-          <Bell className="h-4 w-4" />
-        </Button>
+        <NotificationBell initial={notifications} />
         <Button
           variant="ghost"
           size="icon"

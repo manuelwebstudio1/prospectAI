@@ -60,9 +60,16 @@ export function QuickActionsCard() {
 }
 
 export function PlanWidget({ plan }: { plan: PlanUsage }) {
-  const pct = plan.creditsTotal
-    ? Math.min(100, Math.round((plan.creditsUsed / plan.creditsTotal) * 100))
-    : 0;
+  const pct = plan.usagePercent;
+  const expiryLabel = plan.isTrial
+    ? plan.trialDaysLeft !== null && plan.trialDaysLeft > 0
+      ? `Trial ends in ${plan.trialDaysLeft} day${plan.trialDaysLeft === 1 ? "" : "s"}`
+      : plan.trialEndsAt
+        ? `Trial ended ${plan.trialEndsAt.slice(0, 10)}`
+        : "Free trial"
+    : plan.renewsOn
+      ? `Renews on ${plan.renewsOn}`
+      : "Paid period";
   return (
     <div className="surface-card p-5">
       <div className="mb-3 flex items-center justify-between">
@@ -73,14 +80,12 @@ export function PlanWidget({ plan }: { plan: PlanUsage }) {
         GHS {plan.monthlyGhs}
         <span className="text-sm font-medium text-muted-foreground"> / month</span>
       </p>
-      <p className="mt-1 text-xs text-muted-foreground">
-        {plan.renewsOn ? `Renews on ${plan.renewsOn}` : "Trial or unconfigured billing period"}
-      </p>
+      <p className="mt-1 text-xs text-muted-foreground">{expiryLabel}</p>
       <div className="mt-4">
         <div className="mb-1 flex justify-between text-xs">
           <span className="text-muted-foreground">Credits Usage</span>
           <span className="font-medium">
-            {plan.creditsUsed.toLocaleString()} / {plan.creditsTotal.toLocaleString()}
+            {plan.creditsRemaining.toLocaleString()} left · {plan.creditsUsed.toLocaleString()} / {plan.creditsTotal.toLocaleString()}
           </span>
         </div>
         <Progress value={pct} />
@@ -98,7 +103,7 @@ export function PlanWidget({ plan }: { plan: PlanUsage }) {
         href="/dashboard/billing"
         className="mt-4 flex h-10 items-center justify-center rounded-xl border text-sm font-semibold hover:bg-muted"
       >
-        Manage Plan
+        Upgrade subscription
       </Link>
     </div>
   );

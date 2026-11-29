@@ -105,7 +105,14 @@ export type PlanUsage = {
   renewsOn: string | null;
   creditsUsed: number;
   creditsTotal: number;
+  creditsRemaining: number;
   features: string[];
+  status: string;
+  isTrial: boolean;
+  expired: boolean;
+  trialEndsAt: string | null;
+  trialDaysLeft: number | null;
+  usagePercent: number;
 };
 
 export type DashboardOverview = {

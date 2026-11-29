@@ -97,6 +97,8 @@ async function assertCredits(
   organizationId: string,
   type: "discovery" | "research" | "website_generation" | "outreach",
 ) {
+  const { assertCanRunRestricted } = await import("@/services/billing/entitlement");
+  await assertCanRunRestricted(organizationId, type);
   const balance = await getCreditBalance(organizationId, type);
   if (balance.allocated !== -1 && balance.remaining <= 0) {
     throw new Error(`${type} credits are exhausted. A human must add credits in Billing before this tool can continue.`);

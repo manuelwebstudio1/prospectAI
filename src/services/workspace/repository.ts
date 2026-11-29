@@ -348,27 +348,10 @@ export async function getCredits(organizationId: string) {
 export async function consumeCredit(
   organizationId: string,
   type: "discovery" | "research" | "website_generation" | "outreach",
+  actorId?: string | null,
 ): Promise<boolean> {
-  if (!isSupabaseConfigured()) {
-    return mutateLocalWorkspace((workspace) => {
-      const bucket = workspace.credits[type];
-      if (bucket.allocated === -1) return true;
-      if (bucket.remaining <= 0) return false;
-      bucket.remaining -= 1;
-      return true;
-    });
-  }
-  const supabase = await createSupabaseServerClient();
-  if (!supabase) return false;
-  const current = await getCreditBalance(organizationId, type);
-  if (current.allocated === -1) return true;
-  if (current.remaining <= 0) return false;
-  const { error } = await supabase
-    .from("credit_balances")
-    .update({ remaining: current.remaining - 1 })
-    .eq("organization_id", organizationId)
-    .eq("credit_type", type);
-  return !error;
+  const { consumeRestrictedCredit } = await import("@/services/billing/usage");
+  return consumeRestrictedCredit(organizationId, type, actorId);
 }
 
 export async function consumeDiscoveryCredit(organizationId: string): Promise<boolean> {
@@ -387,15 +370,17 @@ export async function refundCredit(
     });
     return;
   }
-  const supabase = await createSupabaseServerClient();
+  const supabase = (await createSupabaseServiceClient()) ?? (await createSupabaseServerClient());
   if (!supabase) return;
   const current = await getCreditBalance(organizationId, type);
   if (current.allocated === -1) return;
+  const next = Math.min(current.allocated, current.remaining + 1);
   await supabase
     .from("credit_balances")
-    .update({ remaining: current.remaining + 1 })
+    .update({ remaining: next })
     .eq("organization_id", organizationId)
-    .eq("credit_type", type);
+    .eq("credit_type", type)
+    .eq("remaining", current.remaining);
 }
 
 export async function updateCampaignStatus(

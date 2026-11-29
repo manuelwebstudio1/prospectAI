@@ -49,6 +49,17 @@ export async function fulfillPaidInvoice(
     interval: payment.billing_interval,
     externalRef: payment.external_ref,
   });
+  const { notifyOnce } = await import("@/services/billing/notifications");
+  await notifyOnce({
+    organizationId: payment.organization_id,
+    type: "payment_successful",
+    dedupeKey: `payment_successful:${payment.external_ref}`,
+  });
+  await notifyOnce({
+    organizationId: payment.organization_id,
+    type: "subscription_activated",
+    dedupeKey: `subscription_activated:${payment.external_ref}`,
+  });
   return { ok: true as const, already: false };
 }
 

@@ -11,6 +11,7 @@ import {
   setUserPlatformRole,
   setUserSuspended,
 } from "@/services/admin/store";
+import { adminActivateOrExtend, adminRestoreSubscription, adminSuspendSubscription } from "@/services/billing/admin-ops";
 
 export type AdminActionState = { error?: string; success?: string } | null;
 
@@ -20,6 +21,7 @@ function revalidateAdmin() {
   revalidatePath("/admin/plans");
   revalidatePath("/admin/settings");
   revalidatePath("/admin/logs");
+  revalidatePath("/admin/subscriptions");
   revalidatePath("/pricing");
   revalidatePath("/dashboard/billing");
 }
@@ -139,4 +141,60 @@ export async function saveSettingsAction(
   }
   revalidateAdmin();
   return { success: "Platform settings saved." };
+}
+
+export async function suspendSubscriptionAction(
+  _prev: AdminActionState,
+  formData: FormData,
+): Promise<AdminActionState> {
+  const admin = await requirePlatformAdmin();
+  const organizationId = String(formData.get("organizationId") ?? "");
+  const suspend = String(formData.get("suspend") ?? "") === "1";
+  if (!organizationId) return { error: "Missing workspace." };
+  try {
+    if (suspend) await adminSuspendSubscription(organizationId);
+    else await adminRestoreSubscription(organizationId);
+    await recordActivity({
+      organization_id: admin.organizationId,
+      actor_id: admin.id,
+      entity_type: "subscription",
+      entity_id: organizationId,
+      action: suspend ? "subscription.paused" : "subscription.restored",
+      metadata: {},
+    });
+  } catch (error) {
+    return { error: error instanceof Error ? error.message : "Could not update the subscription." };
+  }
+  revalidateAdmin();
+  return { success: suspend ? "Subscription paused." : "Subscription restored." };
+}
+
+export async function extendSubscriptionAction(
+  _prev: AdminActionState,
+  formData: FormData,
+): Promise<AdminActionState> {
+  const admin = await requirePlatformAdmin();
+  const organizationId = String(formData.get("organizationId") ?? "");
+  const planSlug = String(formData.get("planSlug") ?? "starter") as PlanSlug;
+  const days = Number(formData.get("days") ?? 30);
+  if (!organizationId) return { error: "Missing workspace." };
+  if (planSlug !== "starter" && planSlug !== "professional" && planSlug !== "agency") {
+    return { error: "Choose a valid plan." };
+  }
+  if (!Number.isFinite(days) || days < 1 || days > 366) return { error: "Days must be between 1 and 366." };
+  try {
+    await adminActivateOrExtend({ organizationId, planSlug, days });
+    await recordActivity({
+      organization_id: admin.organizationId,
+      actor_id: admin.id,
+      entity_type: "subscription",
+      entity_id: organizationId,
+      action: "subscription.extended",
+      metadata: { planSlug, days },
+    });
+  } catch (error) {
+    return { error: error instanceof Error ? error.message : "Could not activate the subscription." };
+  }
+  revalidateAdmin();
+  return { success: `Activated ${planSlug} for ${days} days.` };
 }

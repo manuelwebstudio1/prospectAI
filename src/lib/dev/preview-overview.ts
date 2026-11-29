@@ -164,12 +164,19 @@ export function getPreviewOverview(userName: string): DashboardOverview {
       renewsOn: "Feb 26, 2026",
       creditsUsed: 4280,
       creditsTotal: 10000,
+      creditsRemaining: 5720,
       features: [
         "Business discovery (10,000 credits)",
         "AI website generation (Unlimited)",
         "Outreach & follow-ups",
         "Team members (Up to 5)",
       ],
+      status: "active",
+      isTrial: false,
+      expired: false,
+      trialEndsAt: null,
+      trialDaysLeft: null,
+      usagePercent: 43,
     },
   };
 }
@@ -227,17 +234,24 @@ export function emptyOverview(userName: string): DashboardOverview {
     activeCampaigns: [],
     recentDemos: [],
     plan: {
-      planName: "Starter",
+      planName: "Starter trial",
       planSlug: "starter",
       monthlyGhs: 50,
       renewsOn: null,
       creditsUsed: 0,
       creditsTotal: 250,
+      creditsRemaining: 250,
       features: [
         "Business discovery (250 credits)",
         "Limited demo generation",
         "Basic lead management",
       ],
+      status: "trialing",
+      isTrial: true,
+      expired: false,
+      trialEndsAt: null,
+      trialDaysLeft: 7,
+      usagePercent: 0,
     },
   };
 }

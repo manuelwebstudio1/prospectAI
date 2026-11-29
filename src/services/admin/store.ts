@@ -352,13 +352,13 @@ export async function listAiUsage() {
 export async function getPlatformSettings(): Promise<PlatformSettings> {
   if (!isSupabaseConfigured()) {
     const workspace = await readLocalWorkspace();
-    return workspace.platformSettings ?? { trial_days: 14, default_plan: "starter" };
+    return workspace.platformSettings ?? { trial_days: 7, default_plan: "starter" };
   }
   const supabase = await adminClient();
   const { data } = (await supabase?.from("system_settings").select("key, value")) ?? { data: [] };
   const map = new Map((data ?? []).map((row) => [row.key, row.value]));
   return {
-    trial_days: Number(map.get("trial_days") ?? 14),
+    trial_days: Number(map.get("trial_days") ?? 7),
     default_plan: String(map.get("default_plan") ?? "starter").replace(/"/g, ""),
   };
 }

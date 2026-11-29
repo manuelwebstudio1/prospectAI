@@ -3,8 +3,10 @@ import { getCurrentUser } from "@/lib/auth/session";
 import { isPlatformAdmin } from "@/lib/auth/roles";
 import { getSidebarPlan } from "@/services/dashboard/get-overview";
 import { isUserSuspended } from "@/services/admin/store";
+import { listUserNotifications } from "@/services/billing/notifications";
 import { AppSidebar } from "@/components/layouts/app-sidebar";
 import { AppHeader } from "@/components/layouts/app-header";
+import { SubscriptionGate } from "@/components/billing/subscription-required";
 
 export const dynamic = "force-dynamic";
 
@@ -23,7 +25,11 @@ export default async function AppLayout({ children }: { children: React.ReactNod
     );
   }
 
-  const plan = await getSidebarPlan(user);
+  const [plan, notifications] = await Promise.all([
+    getSidebarPlan(user),
+    listUserNotifications(user.id),
+  ]);
+  const admin = isPlatformAdmin(user);
 
   return (
     <div className="flex min-h-screen bg-background">
@@ -33,8 +39,12 @@ export default async function AppLayout({ children }: { children: React.ReactNod
         </div>
       </div>
       <div className="flex min-w-0 flex-1 flex-col">
-        <AppHeader user={user} plan={plan} />
-        <main className="flex-1 px-4 py-5 sm:px-6">{children}</main>
+        <AppHeader user={user} plan={plan} notifications={notifications} />
+        <main className="flex-1 px-4 py-5 sm:px-6">
+          <SubscriptionGate plan={plan} isAdmin={admin}>
+            {children}
+          </SubscriptionGate>
+        </main>
       </div>
     </div>
   );

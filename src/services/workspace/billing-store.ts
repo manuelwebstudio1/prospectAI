@@ -5,6 +5,8 @@ import type { LocalCredits } from "@/lib/dev/local-workspace";
 import type { LocalSubscriptionRecord, PaymentRecord, WebhookEventRecord } from "@/services/workspace/types";
 import { getPlan, type PlanSlug } from "@/config/plans";
 
+export type CreditBucketMap = LocalCredits;
+
 function nowIso() {
   return new Date().toISOString();
 }
@@ -123,6 +125,31 @@ export async function markPaymentOutcome(
   return next;
 }
 
+export async function listCreditBalances(organizationId: string): Promise<CreditBucketMap> {
+  if (!isSupabaseConfigured()) {
+    const workspace = await readLocalWorkspace();
+    return workspace.credits;
+  }
+  const empty: CreditBucketMap = {
+    discovery: { remaining: 0, allocated: 0 },
+    research: { remaining: 0, allocated: 0 },
+    website_generation: { remaining: 0, allocated: 0 },
+    outreach: { remaining: 0, allocated: 0 },
+  };
+  const supabase = await createSupabaseServerClient();
+  const { data } = (await supabase
+    ?.from("credit_balances")
+    .select("credit_type, remaining, allocated")
+    .eq("organization_id", organizationId)) ?? { data: [] };
+  for (const row of data ?? []) {
+    const type = row.credit_type as keyof CreditBucketMap;
+    if (type in empty) {
+      empty[type] = { remaining: Number(row.remaining), allocated: Number(row.allocated) };
+    }
+  }
+  return empty;
+}
+
 export async function getSubscription(organizationId: string): Promise<LocalSubscriptionRecord | null> {
   if (!isSupabaseConfigured()) {
     const workspace = await readLocalWorkspace();
@@ -143,6 +170,8 @@ export async function getSubscription(organizationId: string): Promise<LocalSubs
     billing_interval: data.billing_interval ?? "monthly",
     current_period_start: data.current_period_start,
     current_period_end: data.current_period_end,
+    trial_starts_at: data.trial_starts_at ?? data.current_period_start,
+    trial_ends_at: data.trial_ends_at,
     last_external_ref: data.moolre_external_ref ?? null,
     updated_at: data.updated_at,
   };
@@ -165,6 +194,8 @@ export async function activatePaidPlan(input: {
     billing_interval: input.interval,
     current_period_start: now.toISOString(),
     current_period_end: end.toISOString(),
+    trial_starts_at: null,
+    trial_ends_at: null,
     last_external_ref: input.externalRef,
     updated_at: nowIso(),
   };

@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { env } from "@/lib/env";
 import { tickAllJobs } from "@/services/agent/tick";
+import { runSubscriptionLifecycle } from "@/services/billing/lifecycle";
 
 export const runtime = "nodejs";
 export const maxDuration = 60;
@@ -25,10 +26,11 @@ async function run(request: Request) {
   if (!authorized(request)) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   }
-  const results = await tickAllJobs();
+  const [results, lifecycle] = await Promise.all([tickAllJobs(), runSubscriptionLifecycle()]);
   return NextResponse.json({
     ok: true,
     processed: results.length,
+    lifecycle,
     messages: results.map((item) => item.message),
   });
 }
