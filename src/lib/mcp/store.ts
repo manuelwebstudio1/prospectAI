@@ -238,6 +238,23 @@ export async function resolveAccessToken(token: string) {
   };
 }
 
+export async function hasActiveMcpToken() {
+  if (!isSupabaseConfigured()) {
+    const workspace = await readLocalWorkspace();
+    return localSlice(workspace).mcpTokens.some(
+      (item) => !item.revoked_at && new Date(item.expires_at).getTime() > Date.now(),
+    );
+  }
+  const supabase = await db();
+  const { data } = await supabase!
+    .from("mcp_oauth_tokens")
+    .select("id")
+    .is("revoked_at", null)
+    .gt("expires_at", nowIso())
+    .limit(1);
+  return Boolean(data?.length);
+}
+
 export async function loadUserForToken(userId: string, organizationId: string): Promise<CurrentUser | null> {
   if (!isSupabaseConfigured()) {
     return {

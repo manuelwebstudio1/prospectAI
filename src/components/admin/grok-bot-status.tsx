@@ -7,14 +7,14 @@ export function GrokBotStatus({ status }: { status: Awaited<ReturnType<typeof ge
       <div>
         <h2 className="font-semibold">Grok Bot connector</h2>
         <p className="mt-1 text-sm text-muted-foreground">
-          ProspectAI exposes an MCP server for the Grok Bot desktop app. This is not an xAI API key integration. Grok Bot
-          stays <strong>not connected</strong> until you add the custom connector in the Bot and complete OAuth.
+          ProspectAI exposes an MCP server for the Grok Bot desktop app. This is not an xAI API key integration. Verified
+          means Grok Bot completed OAuth and successfully ran a ProspectAI tool. Access tokens expire after 8 hours.
         </p>
       </div>
 
       <div className="grid gap-3 sm:grid-cols-2">
         <StatusRow label="MCP server" value="Ready to accept HTTPS requests" tone="ready" />
-        <StatusRow label="Grok Bot connection" value="Not verified" tone="idle" />
+        <StatusRow label="Grok Bot connection" value={status.connection.value} tone={status.connection.tone} />
         <StatusRow label="Connector configuration" value="OAuth 2.1 + PKCE published" tone="ready" />
         <StatusRow
           label="Authentication"

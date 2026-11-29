@@ -1,31 +1,31 @@
 import { NextResponse } from "next/server";
 import { env } from "@/lib/env";
-import { MCP_TOOLS } from "@/lib/mcp/tools";
-import { listConnectionEvents, listToolLogs } from "@/lib/mcp/store";
-import { mcpResourceUrl } from "@/lib/mcp/oauth";
+import { getGrokBotConnectorStatus } from "@/lib/mcp/status";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
 export async function GET() {
-  const [events, logs] = await Promise.all([listConnectionEvents(5), listToolLogs(5)]);
-  const lastInit = events.find((item) => item.event_type === "mcp_initialize" || item.event_type === "token_issued");
-  const lastTool = logs[0] ?? null;
+  const status = await getGrokBotConnectorStatus();
   return NextResponse.json({
     ok: true,
     transport: "streamable-http",
     sdk: "@modelcontextprotocol/sdk",
-    resource: mcpResourceUrl(),
-    authorization: `${env.appUrl.replace(/\/$/, "")}/oauth/authorize`,
-    grokBotVerified: false,
-    grokBotNote:
-      "Grok Bot is not marked connected until you add this server in the Grok Bot desktop app (Connect apps → Add a custom connector) and complete OAuth. Implementing the MCP server is not a completed Grok Bot connection.",
-    tools: MCP_TOOLS.map((tool) => tool.name),
-    lastMcpEvent: lastInit
-      ? { type: lastInit.event_type, at: lastInit.created_at, client: lastInit.client_name }
+    resource: status.mcpUrl,
+    authorization: status.oauthAuthorize,
+    grokBotVerified: status.grokBotVerified,
+    grokBotNote: status.connection.value,
+    tools: status.tools,
+    lastMcpEvent: status.lastSuccessfulConnection
+      ? { type: status.lastSuccessfulConnection.label, at: status.lastSuccessfulConnection.at }
       : null,
-    lastToolExecution: lastTool
-      ? { tool: lastTool.tool_name, ok: lastTool.ok, at: lastTool.created_at, error: lastTool.error }
+    lastToolExecution: status.lastToolExecution
+      ? {
+          tool: status.lastToolExecution.tool_name,
+          ok: status.lastToolExecution.ok,
+          at: status.lastToolExecution.created_at,
+          error: status.lastToolExecution.error,
+        }
       : null,
   });
 }
