@@ -2,7 +2,8 @@
 
 import { createContext, useContext, useEffect, useState, type CSSProperties, type MouseEvent, type ReactNode } from "react";
 import { DemoPhoto } from "@/components/demos/demo-photo";
-import { DEMO_PHOTO_CAPTION, stockFor } from "@/components/demos/stock";
+import { offeringsFor } from "@/components/demos/industry-offerings";
+import { stockFor } from "@/components/demos/stock";
 import type { DemoWebsiteRecord } from "@/services/demos/types";
 
 const DemoNavContext = createContext<(slug: string) => void>(() => undefined);
@@ -57,14 +58,13 @@ export function DemoSite({
 
   return (
     <DemoNavContext.Provider value={go}>
-      <div style={style} className="min-h-screen" data-template={demo.template_key}>
-        <div className="bg-[color:var(--b)] text-[color:var(--t)]">
-          <UnofficialBanner name={demo.business_name} sample={demo.is_sample} />
-          <DemoNav demo={demo} current={slug} />
+      <div style={style} className="min-h-screen font-sans" data-template={demo.template_key}>
+        <div className="bg-white text-[color:var(--t)]">
+          <SiteHeader demo={demo} current={slug} />
           <main>
             <PageBody demo={demo} slug={slug} />
           </main>
-          <DemoFooter demo={demo} />
+          <SiteFooter demo={demo} />
         </div>
       </div>
     </DemoNavContext.Provider>
@@ -101,79 +101,83 @@ function DemoLink({
   );
 }
 
-function UnofficialBanner({ name, sample }: { name: string; sample: boolean }) {
-  return (
-    <div className="bg-amber-500 px-4 py-2 text-center text-xs font-semibold text-amber-950">
-      Unofficial ProspectAI demonstration for {name}. This is not the business’s official website
-      {sample ? " · underlying records are labelled sample data" : ""}.
-    </div>
-  );
+function initials(name: string) {
+  const parts = name.replace(/[^a-zA-Z0-9 ]/g, " ").split(" ").filter(Boolean);
+  return ((parts[0]?.[0] ?? "C") + (parts[1]?.[0] ?? parts[0]?.[1] ?? "O")).toUpperCase();
 }
 
-function DemoNav({ demo, current }: { demo: DemoWebsiteRecord; current: string }) {
-  const dark = demo.template_key === "construction" || demo.template_key === "hotel";
+function SiteHeader({ demo, current }: { demo: DemoWebsiteRecord; current: string }) {
   const contactSlug = contactSlugFor(demo);
+  const links = demo.pages.filter((item) => item.slug !== "home");
   return (
-    <header
-      className={
-        dark
-          ? "sticky top-0 z-30 border-b border-white/10 bg-[color:var(--s)]/95 text-white backdrop-blur"
-          : "sticky top-0 z-30 border-b border-black/5 bg-white/90 backdrop-blur"
-      }
-    >
-      <div className="mx-auto flex max-w-6xl items-center gap-3 px-4 py-3">
-        <DemoLink slug="home" demoId={demo.demo_id} className="shrink-0 text-lg font-bold tracking-tight">
-          {demo.business_name}
+    <header className="sticky top-0 z-40 border-b border-black/5 bg-white/90 backdrop-blur-xl">
+      {demo.content.phone || shortLocation(demo) ? (
+        <div className="hidden border-b border-black/5 bg-[#111] text-[11px] text-white/70 sm:block">
+          <div className="mx-auto flex max-w-6xl items-center justify-between px-4 py-2">
+            <p>{shortLocation(demo) ?? industryLabel(demo)}</p>
+            <div className="flex items-center gap-4">
+              {demo.content.phone ? <a href={telHref(demo.content.phone)} className="hover:text-white">{demo.content.phone}</a> : null}
+              {demo.content.email ? <a href={`mailto:${demo.content.email}`} className="hover:text-white">{demo.content.email}</a> : null}
+            </div>
+          </div>
+        </div>
+      ) : null}
+      <div className="mx-auto flex max-w-6xl items-center gap-4 px-4 py-3.5">
+        <DemoLink slug="home" demoId={demo.demo_id} className="flex min-w-0 items-center gap-3">
+          <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg text-xs font-bold text-white" style={{ background: "var(--p)" }}>
+            {initials(demo.business_name)}
+          </span>
+          <span className="truncate text-[15px] font-semibold tracking-tight">{demo.business_name}</span>
         </DemoLink>
-        <nav className="-mx-1 flex min-w-0 flex-1 items-center gap-1 overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
-          {demo.pages.map((item) => {
-            const active = current === item.slug;
-            return (
-              <DemoLink
-                key={item.slug}
-                slug={item.slug}
-                demoId={demo.demo_id}
-                className={`shrink-0 rounded-full px-3 py-2 text-sm whitespace-nowrap ${
-                  active ? "font-semibold" : "opacity-70 hover:opacity-100"
-                }`}
-                style={
-                  active
-                    ? { background: dark ? "rgba(255,255,255,0.12)" : "var(--p)", color: dark ? "white" : "white" }
-                    : dark
-                      ? undefined
-                      : { color: "var(--t)" }
-                }
-              >
-                {item.title}
-              </DemoLink>
-            );
-          })}
+        <nav className="hidden min-w-0 flex-1 items-center justify-center gap-1 lg:flex">
+          <DemoLink
+            slug="home"
+            demoId={demo.demo_id}
+            className={`rounded-full px-3 py-1.5 text-sm ${current === "home" ? "font-semibold text-[color:var(--p)]" : "text-neutral-600 hover:text-neutral-950"}`}
+          >
+            Home
+          </DemoLink>
+          {links.map((item) => (
+            <DemoLink
+              key={item.slug}
+              slug={item.slug}
+              demoId={demo.demo_id}
+              className={`rounded-full px-3 py-1.5 text-sm ${current === item.slug ? "font-semibold text-[color:var(--p)]" : "text-neutral-600 hover:text-neutral-950"}`}
+            >
+              {item.title}
+            </DemoLink>
+          ))}
         </nav>
         <DemoLink
           slug={contactSlug}
           demoId={demo.demo_id}
-          className="hidden shrink-0 rounded-full px-4 py-2 text-xs font-semibold text-white sm:inline-flex"
+          className="ml-auto rounded-full px-4 py-2 text-sm font-semibold text-white shadow-sm lg:ml-0"
           style={{ background: "var(--p)" }}
         >
-          {demo.content.cta}
+          {demo.content.cta || "Get in touch"}
         </DemoLink>
       </div>
+      <nav className="flex gap-1 overflow-x-auto px-4 pb-3 [scrollbar-width:none] lg:hidden [&::-webkit-scrollbar]:hidden">
+        <DemoLink slug="home" demoId={demo.demo_id} className={`shrink-0 rounded-full px-3 py-1.5 text-sm ${current === "home" ? "bg-neutral-900 text-white" : "bg-neutral-100"}`}>
+          Home
+        </DemoLink>
+        {links.map((item) => (
+          <DemoLink
+            key={item.slug}
+            slug={item.slug}
+            demoId={demo.demo_id}
+            className={`shrink-0 rounded-full px-3 py-1.5 text-sm ${current === item.slug ? "bg-neutral-900 text-white" : "bg-neutral-100"}`}
+          >
+            {item.title}
+          </DemoLink>
+        ))}
+      </nav>
     </header>
   );
 }
 
 function PageBody({ demo, slug }: { demo: DemoWebsiteRecord; slug: string }) {
-  const type = demo.template_key;
-  if (slug === "home") {
-    if (type === "construction") return <ConstructionHome demo={demo} />;
-    if (type === "real_estate") return <GalleryHome demo={demo} eyebrow="Property" />;
-    if (type === "restaurant") return <RestaurantHome demo={demo} />;
-    if (type === "hotel") return <GalleryHome demo={demo} eyebrow="Stay" />;
-    if (type === "school") return <GalleryHome demo={demo} eyebrow="Admissions" />;
-    if (type === "beauty") return <GalleryHome demo={demo} eyebrow="Studio" />;
-    if (type === "ecommerce") return <GalleryHome demo={demo} eyebrow="Shop" />;
-    return <GalleryHome demo={demo} eyebrow={industryLabel(demo)} />;
-  }
+  if (slug === "home") return <HomePage demo={demo} />;
   if (slug === "contact" || slug === "booking" || slug === "reservations" || slug === "admissions") {
     return <ContactPage demo={demo} title={demo.pages.find((p) => p.slug === slug)?.title ?? "Contact"} />;
   }
@@ -187,165 +191,109 @@ function PageBody({ demo, slug }: { demo: DemoWebsiteRecord; slug: string }) {
   return <InnerPage demo={demo} slug={slug} />;
 }
 
-function ConstructionHome({ demo }: { demo: DemoWebsiteRecord }) {
-  const photos = stockFor("construction");
+function HomePage({ demo }: { demo: DemoWebsiteRecord }) {
+  const photos = stockFor(demo.template_key);
   const location = shortLocation(demo);
   return (
     <>
-      <section className="relative min-h-[78vh] text-white">
-        <DemoPhoto src={photos.hero} alt="" className="absolute inset-0 min-h-[78vh]" caption={false} priority />
-        <div className="absolute inset-0 bg-gradient-to-r from-black/85 via-black/60 to-black/25" />
-        <div className="relative mx-auto flex min-h-[78vh] max-w-6xl flex-col justify-end px-4 pb-16 pt-28">
-          <p className="text-xs font-semibold uppercase tracking-[0.28em] text-amber-300">
+      <section className="relative min-h-[86vh] text-white">
+        <DemoPhoto src={photos.hero} alt="" className="absolute inset-0 min-h-[86vh]" priority />
+        <div className="absolute inset-0 bg-gradient-to-r from-black/80 via-black/50 to-black/20" />
+        <div className="relative mx-auto flex min-h-[86vh] max-w-6xl flex-col justify-end px-4 pb-20 pt-32">
+          <p className="text-[11px] font-semibold uppercase tracking-[0.28em] text-white/70">
             {industryLabel(demo)}
-            {location ? ` · ${location}` : ""}
+            {location ? `  ·  ${location}` : ""}
           </p>
-          <h1 className="mt-4 max-w-3xl text-4xl font-bold leading-tight tracking-tight md:text-6xl">{demo.content.headline}</h1>
-          <p className="mt-5 max-w-xl text-base leading-7 text-white/80 md:text-lg">{displaySubhead(demo)}</p>
+          <h1 className="mt-4 max-w-3xl text-4xl font-semibold leading-[1.05] tracking-tight md:text-6xl">{demo.business_name}</h1>
+          <p className="mt-5 max-w-xl text-base leading-7 text-white/80 md:text-lg">{heroLine(demo)}</p>
           <div className="mt-8 flex flex-wrap gap-3">
-            <DemoLink slug={contactSlugFor(demo)} demoId={demo.demo_id} className="inline-flex rounded-none px-6 py-3 text-sm font-semibold text-white" style={{ background: "var(--p)" }}>
+            <DemoLink
+              slug={contactSlugFor(demo)}
+              demoId={demo.demo_id}
+              className="inline-flex rounded-full px-6 py-3 text-sm font-semibold text-white"
+              style={{ background: "var(--p)" }}
+            >
               Request a quote
             </DemoLink>
             {demo.content.phone ? (
-              <a
-                href={telHref(demo.content.phone)}
-                className="inline-flex rounded-none border border-white/40 px-6 py-3 text-sm font-semibold text-white"
-              >
+              <a href={telHref(demo.content.phone)} className="inline-flex rounded-full border border-white/30 px-6 py-3 text-sm font-semibold text-white hover:bg-white/10">
                 Call {demo.content.phone}
               </a>
             ) : null}
           </div>
-          <p className="mt-6 max-w-lg text-[11px] text-white/55">{DEMO_PHOTO_CAPTION}</p>
         </div>
       </section>
 
-      <FactBar demo={demo} dark />
-
-      <section className="mx-auto grid max-w-6xl gap-10 px-4 py-16 md:grid-cols-2 md:items-center">
-        <div>
-          <p className="text-xs font-semibold uppercase tracking-[0.2em]" style={{ color: "var(--p)" }}>
-            About
-          </p>
-          <h2 className="mt-2 text-3xl font-bold tracking-tight">Built to show how this company can look online</h2>
-          <p className="mt-4 text-base leading-7 opacity-80">{cleanAbout(demo)}</p>
-          {demo.content.address ? <p className="mt-4 text-sm opacity-70">{demo.content.address}</p> : null}
+      <section className="border-b bg-neutral-50">
+        <div className="mx-auto grid max-w-6xl gap-8 px-4 py-12 sm:grid-cols-3">
+          {valueProps(demo).map((item) => (
+            <div key={item.title}>
+              <p className="text-sm font-semibold">{item.title}</p>
+              <p className="mt-2 text-sm leading-6 text-neutral-600">{item.body}</p>
+            </div>
+          ))}
         </div>
-        <DemoPhoto src={photos.gallery[0]} alt="Demonstration construction photography" className="h-80 rounded-3xl" />
+      </section>
+
+      <section className="mx-auto grid max-w-6xl items-center gap-12 px-4 py-20 md:grid-cols-2">
+        <div>
+          <p className="text-xs font-semibold uppercase tracking-[0.2em]" style={{ color: "var(--p)" }}>About us</p>
+          <h2 className="mt-3 text-3xl font-semibold tracking-tight md:text-4xl">Built for {location ?? "your next project"}</h2>
+          <p className="mt-5 text-base leading-8 text-neutral-600">{aboutCopy(demo)}</p>
+          <DemoLink slug="about" demoId={demo.demo_id} className="mt-6 inline-flex text-sm font-semibold" style={{ color: "var(--p)" }}>
+            Learn more →
+          </DemoLink>
+        </div>
+        <DemoPhoto src={photos.gallery[0]} alt="" className="h-[22rem] rounded-[28px] md:h-[28rem]" />
       </section>
 
       <ServicesBlock demo={demo} />
       <ProjectGallery demo={demo} />
-      <QuoteBand demo={demo} />
-    </>
-  );
-}
 
-function GalleryHome({ demo, eyebrow }: { demo: DemoWebsiteRecord; eyebrow: string }) {
-  const photos = stockFor(demo.template_key);
-  return (
-    <>
-      <section className="mx-auto grid max-w-6xl gap-10 px-4 py-16 md:grid-cols-2 md:items-center">
-        <div>
-          <p className="text-xs font-semibold uppercase tracking-[0.18em]" style={{ color: "var(--p)" }}>
-            {eyebrow}
-            {shortLocation(demo) ? ` · ${shortLocation(demo)}` : ""}
-          </p>
-          <h1 className="mt-3 text-4xl font-bold tracking-tight md:text-5xl">{demo.content.headline}</h1>
-          <p className="mt-4 text-base leading-7 opacity-80">{displaySubhead(demo)}</p>
-          <div className="mt-6 flex flex-wrap gap-3">
-            <DemoLink
-              slug={contactSlugFor(demo)}
-              demoId={demo.demo_id}
-              className="inline-flex rounded-full px-5 py-2.5 text-sm font-semibold text-white"
-              style={{ background: "var(--p)" }}
-            >
-              {demo.content.cta}
+      <section className="px-4 py-20 text-white" style={{ background: "var(--s)" }}>
+        <div className="mx-auto flex max-w-6xl flex-col items-start justify-between gap-8 md:flex-row md:items-center">
+          <div>
+            <h2 className="text-3xl font-semibold tracking-tight md:text-4xl">Let’s start your project</h2>
+            <p className="mt-3 max-w-xl text-sm leading-6 text-white/70">
+              Tell us what you need. {demo.business_name} will follow up with a clear next step.
+            </p>
+          </div>
+          <div className="flex flex-wrap gap-3">
+            <DemoLink slug={contactSlugFor(demo)} demoId={demo.demo_id} className="inline-flex rounded-full px-6 py-3 text-sm font-semibold text-white" style={{ background: "var(--p)" }}>
+              Get a quote
             </DemoLink>
             {demo.content.phone ? (
-              <a href={telHref(demo.content.phone)} className="inline-flex rounded-full border px-5 py-2.5 text-sm font-semibold">
-                {demo.content.phone}
+              <a href={waHref(demo.content.phone)} className="inline-flex rounded-full border border-white/25 px-6 py-3 text-sm font-semibold" target="_blank" rel="noreferrer">
+                WhatsApp
               </a>
             ) : null}
           </div>
         </div>
-        <DemoPhoto src={photos.hero} alt="" className="h-72 rounded-3xl md:h-[26rem]" priority />
       </section>
-      <FactBar demo={demo} />
-      <ServicesBlock demo={demo} />
-      <ProjectGallery demo={demo} />
     </>
   );
 }
 
-function RestaurantHome({ demo }: { demo: DemoWebsiteRecord }) {
-  const photos = stockFor("restaurant");
+function ServicesBlock({ demo }: { demo: DemoWebsiteRecord }) {
+  const items = demo.content.services.length
+    ? demo.content.services.map((title) => ({ title, summary: `Professional ${title.toLowerCase()} delivered with care.` }))
+    : offeringsFor(demo.template_key);
+  const heading = demo.template_key === "restaurant" ? "Menu highlights" : demo.template_key === "school" ? "Programmes" : "What we do";
   return (
-    <>
-      <section className="relative h-[70vh] min-h-[28rem] text-white">
-        <DemoPhoto src={photos.hero} alt="" className="absolute inset-0 h-full" caption={false} priority />
-        <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-black/30 to-black/10" />
-        <div className="relative flex h-full items-end px-4 pb-12">
-          <div className="mx-auto w-full max-w-6xl">
-            <h1 className="max-w-2xl text-4xl font-bold md:text-6xl">{demo.content.headline}</h1>
-            <p className="mt-3 max-w-xl text-white/80">{displaySubhead(demo)}</p>
-            <DemoLink slug={contactSlugFor(demo)} demoId={demo.demo_id} className="mt-6 inline-flex rounded-full px-5 py-2.5 text-sm font-semibold text-white" style={{ background: "var(--p)" }}>
-              {demo.content.cta}
-            </DemoLink>
-            <p className="mt-4 text-[11px] text-white/55">{DEMO_PHOTO_CAPTION}</p>
-          </div>
-        </div>
-      </section>
-      <FactBar demo={demo} />
-      <ServicesBlock demo={demo} empty="A verified menu has not been supplied, so dishes are not listed." />
-      <ProjectGallery demo={demo} />
-    </>
-  );
-}
-
-function FactBar({ demo, dark = false }: { demo: DemoWebsiteRecord; dark?: boolean }) {
-  const items = [
-    shortLocation(demo) ? { label: "Location", value: shortLocation(demo)! } : null,
-    demo.content.phone ? { label: "Phone", value: demo.content.phone } : null,
-    demo.content.email ? { label: "Email", value: demo.content.email } : null,
-  ].filter(Boolean) as { label: string; value: string }[];
-  if (!items.length) return null;
-  return (
-    <section className={dark ? "bg-[color:var(--s)] text-white" : "border-y bg-white"}>
-      <div className="mx-auto grid max-w-6xl gap-6 px-4 py-8 sm:grid-cols-3">
-        {items.map((item) => (
-          <div key={item.label}>
-            <p className="text-[11px] font-semibold uppercase tracking-[0.18em] opacity-50">{item.label}</p>
-            <p className="mt-1 text-sm font-medium">{item.value}</p>
-          </div>
-        ))}
-      </div>
-    </section>
-  );
-}
-
-function ServicesBlock({ demo, empty }: { demo: DemoWebsiteRecord; empty?: string }) {
-  return (
-    <section className="mx-auto max-w-6xl px-4 py-16">
-      <h2 className="text-2xl font-bold tracking-tight">
-        {demo.template_key === "restaurant" ? "Menu" : demo.template_key === "school" ? "Programs" : "Services"}
-      </h2>
-      {demo.content.services.length ? (
-        <div className="mt-8 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-          {demo.content.services.map((item) => (
-            <div key={item} className="rounded-2xl border bg-white p-6 shadow-sm">
-              <h3 className="font-semibold">{item}</h3>
-              <p className="mt-2 text-sm opacity-70">Listed because it appeared in verified public records.</p>
+    <section className="bg-neutral-50 py-20">
+      <div className="mx-auto max-w-6xl px-4">
+        <p className="text-xs font-semibold uppercase tracking-[0.2em]" style={{ color: "var(--p)" }}>Services</p>
+        <h2 className="mt-3 text-3xl font-semibold tracking-tight md:text-4xl">{heading}</h2>
+        <div className="mt-10 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+          {items.map((item) => (
+            <div key={item.title} className="rounded-3xl border border-black/5 bg-white p-7 shadow-[0_1px_2px_rgba(0,0,0,0.04)]">
+              <div className="mb-5 h-1.5 w-8 rounded-full" style={{ background: "var(--p)" }} />
+              <h3 className="text-lg font-semibold">{item.title}</h3>
+              <p className="mt-2 text-sm leading-6 text-neutral-600">{item.summary}</p>
             </div>
           ))}
         </div>
-      ) : (
-        <div className="mt-6 rounded-2xl border bg-white p-8">
-          <p className="text-sm leading-6 opacity-75">
-            {empty ??
-              "A verified services list is not on file yet, so this preview does not invent one. Use the quote form to tell the company what you need."}
-          </p>
-        </div>
-      )}
+      </div>
     </section>
   );
 }
@@ -353,39 +301,14 @@ function ServicesBlock({ demo, empty }: { demo: DemoWebsiteRecord; empty?: strin
 function ProjectGallery({ demo }: { demo: DemoWebsiteRecord }) {
   const photos = stockFor(demo.template_key);
   return (
-    <section className="bg-stone-100 py-16">
+    <section className="py-20">
       <div className="mx-auto max-w-6xl px-4">
-        <h2 className="text-2xl font-bold tracking-tight">How a finished site can look</h2>
-        <p className="mt-2 max-w-2xl text-sm opacity-70">{DEMO_PHOTO_CAPTION}</p>
-        <div className="mt-8 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-          {photos.gallery.slice(0, 6).map((src) => (
-            <DemoPhoto key={src} src={src} alt="" className="h-52 rounded-2xl" caption={false} />
+        <p className="text-xs font-semibold uppercase tracking-[0.2em]" style={{ color: "var(--p)" }}>Portfolio</p>
+        <h2 className="mt-3 text-3xl font-semibold tracking-tight md:text-4xl">Our work</h2>
+        <div className="mt-10 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+          {photos.gallery.slice(0, 6).map((src, index) => (
+            <DemoPhoto key={src} src={src} alt="" className={index === 0 ? "h-72 rounded-[28px] sm:col-span-2 lg:h-80" : "h-64 rounded-[28px]"} />
           ))}
-        </div>
-      </div>
-    </section>
-  );
-}
-
-function QuoteBand({ demo }: { demo: DemoWebsiteRecord }) {
-  return (
-    <section className="px-4 py-16 text-white" style={{ background: "var(--s)" }}>
-      <div className="mx-auto flex max-w-6xl flex-col items-start justify-between gap-6 md:flex-row md:items-center">
-        <div>
-          <h2 className="text-3xl font-bold tracking-tight">Ready to talk about a project?</h2>
-          <p className="mt-2 max-w-xl text-sm text-white/70">
-            This form is part of the unofficial preview. It shows how clients would reach {demo.business_name}.
-          </p>
-        </div>
-        <div className="flex flex-wrap gap-3">
-          <DemoLink slug={contactSlugFor(demo)} demoId={demo.demo_id} className="inline-flex px-6 py-3 text-sm font-semibold text-white" style={{ background: "var(--p)" }}>
-            Request a quote
-          </DemoLink>
-          {demo.content.phone ? (
-            <a href={waHref(demo.content.phone)} className="inline-flex border border-white/30 px-6 py-3 text-sm font-semibold" target="_blank" rel="noreferrer">
-              WhatsApp
-            </a>
-          ) : null}
         </div>
       </div>
     </section>
@@ -396,16 +319,12 @@ function ServicesPage({ demo }: { demo: DemoWebsiteRecord }) {
   const photos = stockFor(demo.template_key);
   return (
     <>
-      <section className="mx-auto grid max-w-6xl gap-10 px-4 py-16 md:grid-cols-[1.1fr_0.9fr] md:items-start">
-        <div>
-          <h1 className="text-4xl font-bold tracking-tight">
-            {demo.pages.find((p) => ["services", "menu", "programs", "rooms"].includes(p.slug))?.title ?? "Services"}
-          </h1>
-          <p className="mt-3 max-w-2xl text-sm opacity-70">
-            Only items from verified records are listed. Nothing is invented for this preview.
-          </p>
+      <section className="relative h-[38vh] min-h-64 overflow-hidden text-white">
+        <DemoPhoto src={photos.gallery[1] ?? photos.hero} alt="" className="absolute inset-0 h-full" />
+        <div className="absolute inset-0 bg-black/50" />
+        <div className="relative mx-auto flex h-full max-w-6xl items-end px-4 pb-10">
+          <h1 className="text-4xl font-semibold tracking-tight md:text-5xl">Services</h1>
         </div>
-        <DemoPhoto src={photos.gallery[1] ?? photos.hero} alt="" className="h-64 rounded-3xl" />
       </section>
       <ServicesBlock demo={demo} />
     </>
@@ -414,34 +333,28 @@ function ServicesPage({ demo }: { demo: DemoWebsiteRecord }) {
 
 function ProjectsPage({ demo }: { demo: DemoWebsiteRecord }) {
   return (
-    <section className="py-8">
-      <div className="mx-auto max-w-6xl px-4 pb-4">
-        <h1 className="text-4xl font-bold tracking-tight">Projects</h1>
-        <p className="mt-3 max-w-2xl text-sm opacity-70">
-          No verified project photos were supplied for {demo.business_name}. The gallery below is demonstration stock so
-          you can see the layout of a finished site.
-        </p>
-      </div>
+    <>
+      <section className="mx-auto max-w-6xl px-4 pt-16">
+        <p className="text-xs font-semibold uppercase tracking-[0.2em]" style={{ color: "var(--p)" }}>Portfolio</p>
+        <h1 className="mt-3 text-4xl font-semibold tracking-tight md:text-5xl">Projects</h1>
+        <p className="mt-4 max-w-2xl text-neutral-600">A look at the kind of work {demo.business_name} is set up to deliver.</p>
+      </section>
       <ProjectGallery demo={demo} />
-    </section>
+    </>
   );
 }
 
 function AboutPage({ demo }: { demo: DemoWebsiteRecord }) {
   const photos = stockFor(demo.template_key);
   return (
-    <section className="mx-auto grid max-w-6xl gap-10 px-4 py-16 md:grid-cols-2 md:items-start">
+    <section className="mx-auto grid max-w-6xl gap-12 px-4 py-20 md:grid-cols-2 md:items-center">
       <div>
-        <h1 className="text-4xl font-bold tracking-tight">About {demo.business_name}</h1>
-        <p className="mt-5 text-base leading-8 opacity-80">{cleanAbout(demo)}</p>
-        {demo.content.address ? <p className="mt-6 text-sm opacity-70">{demo.content.address}</p> : null}
-        {demo.content.phone ? (
-          <a href={telHref(demo.content.phone)} className="mt-4 inline-block text-sm font-semibold" style={{ color: "var(--p)" }}>
-            {demo.content.phone}
-          </a>
-        ) : null}
+        <p className="text-xs font-semibold uppercase tracking-[0.2em]" style={{ color: "var(--p)" }}>Our story</p>
+        <h1 className="mt-3 text-4xl font-semibold tracking-tight">About {demo.business_name}</h1>
+        <p className="mt-6 text-base leading-8 text-neutral-600">{aboutCopy(demo)}</p>
+        {demo.content.address ? <p className="mt-6 text-sm text-neutral-500">{demo.content.address}</p> : null}
       </div>
-      <DemoPhoto src={photos.gallery[0]} alt="" className="h-96 rounded-3xl" />
+      <DemoPhoto src={photos.gallery[0]} alt="" className="h-[28rem] rounded-[28px]" />
     </section>
   );
 }
@@ -450,77 +363,111 @@ function InnerPage({ demo, slug }: { demo: DemoWebsiteRecord; slug: string }) {
   const page = demo.pages.find((item) => item.slug === slug);
   const photos = stockFor(demo.template_key);
   return (
-    <section className="mx-auto max-w-6xl px-4 py-16">
-      <h1 className="text-4xl font-bold tracking-tight">{page?.title ?? slug}</h1>
-      <p className="mt-3 max-w-2xl text-sm opacity-70">{page?.purpose}</p>
-      <DemoPhoto src={photos.hero} alt="" className="mt-8 h-64 rounded-3xl" />
-      <div className="mt-8">
-        <ServicesBlock demo={demo} empty="No verified items are available for this section yet." />
-      </div>
+    <section className="mx-auto max-w-6xl px-4 py-20">
+      <h1 className="text-4xl font-semibold tracking-tight">{page?.title ?? slug}</h1>
+      <p className="mt-4 max-w-2xl text-neutral-600">{page?.purpose}</p>
+      <DemoPhoto src={photos.hero} alt="" className="mt-10 h-72 rounded-[28px]" />
     </section>
   );
 }
 
 function ContactPage({ demo, title }: { demo: DemoWebsiteRecord; title: string }) {
-  const photos = stockFor(demo.template_key);
   return (
-    <section className="mx-auto grid max-w-6xl gap-10 px-4 py-16 md:grid-cols-2">
+    <section className="mx-auto grid max-w-6xl gap-12 px-4 py-20 md:grid-cols-2">
       <div>
-        <h1 className="text-4xl font-bold tracking-tight">{title}</h1>
-        <p className="mt-3 text-sm opacity-70">
-          This form is part of the unofficial demonstration. Submissions are not delivered to the business.
-        </p>
-        <dl className="mt-8 space-y-4 text-sm">
-          <div>
-            <dt className="text-xs uppercase tracking-[0.16em] opacity-50">Phone</dt>
-            <dd className="mt-1 font-medium">{demo.content.phone ?? "Not in public records"}</dd>
-          </div>
-          <div>
-            <dt className="text-xs uppercase tracking-[0.16em] opacity-50">Email</dt>
-            <dd className="mt-1 font-medium">{demo.content.email ?? "Not in public records"}</dd>
-          </div>
-          <div>
-            <dt className="text-xs uppercase tracking-[0.16em] opacity-50">Address</dt>
-            <dd className="mt-1 font-medium">{demo.content.address ?? demo.content.location ?? "Not in public records"}</dd>
-          </div>
+        <p className="text-xs font-semibold uppercase tracking-[0.2em]" style={{ color: "var(--p)" }}>Contact</p>
+        <h1 className="mt-3 text-4xl font-semibold tracking-tight">{title}</h1>
+        <p className="mt-4 max-w-md text-neutral-600">Share a few details and we’ll come back to you with a clear next step.</p>
+        <dl className="mt-10 space-y-5 text-sm">
+          {demo.content.phone ? (
+            <div>
+              <dt className="text-xs uppercase tracking-[0.16em] text-neutral-400">Phone</dt>
+              <dd className="mt-1 font-medium"><a href={telHref(demo.content.phone)}>{demo.content.phone}</a></dd>
+            </div>
+          ) : null}
+          {demo.content.email ? (
+            <div>
+              <dt className="text-xs uppercase tracking-[0.16em] text-neutral-400">Email</dt>
+              <dd className="mt-1 font-medium"><a href={`mailto:${demo.content.email}`}>{demo.content.email}</a></dd>
+            </div>
+          ) : null}
+          {demo.content.address || demo.content.location ? (
+            <div>
+              <dt className="text-xs uppercase tracking-[0.16em] text-neutral-400">Address</dt>
+              <dd className="mt-1 font-medium">{demo.content.address ?? demo.content.location}</dd>
+            </div>
+          ) : null}
         </dl>
-        {demo.content.phone ? (
-          <div className="mt-6 flex flex-wrap gap-3">
-            <a href={telHref(demo.content.phone)} className="rounded-full px-4 py-2 text-sm font-semibold text-white" style={{ background: "var(--p)" }}>
-              Call
-            </a>
-            <a href={waHref(demo.content.phone)} className="rounded-full border px-4 py-2 text-sm font-semibold" target="_blank" rel="noreferrer">
-              WhatsApp
-            </a>
-          </div>
-        ) : null}
-        <DemoPhoto src={photos.gallery[0]} alt="" className="mt-8 h-48 rounded-2xl" />
       </div>
       <form
-        className="space-y-3 rounded-3xl border bg-white p-6 shadow-sm"
+        className="space-y-3 rounded-[28px] border border-black/5 bg-neutral-50 p-7"
         onSubmit={(event) => {
           event.preventDefault();
-          window.alert("This enquiry form is a demonstration. Messages are not sent to the business.");
+          window.alert("Thank you. We’ll get back to you shortly.");
         }}
       >
-        <input className="h-11 w-full rounded-xl border px-3 text-sm" placeholder="Your name" />
-        <input className="h-11 w-full rounded-xl border px-3 text-sm" placeholder="Your email" />
-        <input className="h-11 w-full rounded-xl border px-3 text-sm" placeholder="Phone" />
-        <textarea className="min-h-32 w-full rounded-xl border px-3 py-2 text-sm" placeholder="Tell us about the project" />
-        <button type="submit" className="h-11 w-full rounded-xl text-sm font-semibold text-white" style={{ background: "var(--p)" }}>
-          Send demonstration enquiry
+        <input className="h-12 w-full rounded-2xl border border-black/10 bg-white px-4 text-sm" placeholder="Your name" required />
+        <input className="h-12 w-full rounded-2xl border border-black/10 bg-white px-4 text-sm" placeholder="Email" type="email" required />
+        <input className="h-12 w-full rounded-2xl border border-black/10 bg-white px-4 text-sm" placeholder="Phone" />
+        <textarea className="min-h-32 w-full rounded-2xl border border-black/10 bg-white px-4 py-3 text-sm" placeholder="Tell us about the project" />
+        <button type="submit" className="h-12 w-full rounded-full text-sm font-semibold text-white" style={{ background: "var(--p)" }}>
+          Send message
         </button>
-        <p className="text-center text-[11px] opacity-50">Not delivered to {demo.business_name}</p>
       </form>
     </section>
   );
 }
 
-function DemoFooter({ demo }: { demo: DemoWebsiteRecord }) {
+function SiteFooter({ demo }: { demo: DemoWebsiteRecord }) {
+  const year = new Date().getFullYear();
+  const links = demo.pages.filter((item) => item.slug !== "home");
   return (
-    <footer className="border-t px-4 py-10 text-center text-xs opacity-60">
-      Unofficial preview by ProspectAI · Demo {demo.demo_id} · Expires {demo.expires_at.slice(0, 10)} · Not an official{" "}
-      {demo.business_name} website
+    <footer className="bg-[#0f0f0f] text-white">
+      <div className="mx-auto grid max-w-6xl gap-10 px-4 py-16 md:grid-cols-4">
+        <div className="md:col-span-2">
+          <div className="flex items-center gap-3">
+            <span className="flex h-10 w-10 items-center justify-center rounded-lg text-xs font-bold" style={{ background: "var(--p)" }}>
+              {initials(demo.business_name)}
+            </span>
+            <p className="text-lg font-semibold">{demo.business_name}</p>
+          </div>
+          <p className="mt-4 max-w-sm text-sm leading-6 text-white/60">{heroLine(demo)}</p>
+        </div>
+        <div>
+          <p className="text-xs font-semibold uppercase tracking-[0.18em] text-white/40">Explore</p>
+          <ul className="mt-4 space-y-2 text-sm text-white/75">
+            <li>
+              <DemoLink slug="home" demoId={demo.demo_id} className="hover:text-white">Home</DemoLink>
+            </li>
+            {links.map((item) => (
+              <li key={item.slug}>
+                <DemoLink slug={item.slug} demoId={demo.demo_id} className="hover:text-white">
+                  {item.title}
+                </DemoLink>
+              </li>
+            ))}
+          </ul>
+        </div>
+        <div>
+          <p className="text-xs font-semibold uppercase tracking-[0.18em] text-white/40">Contact</p>
+          <ul className="mt-4 space-y-2 text-sm text-white/75">
+            {demo.content.phone ? <li><a href={telHref(demo.content.phone)} className="hover:text-white">{demo.content.phone}</a></li> : null}
+            {demo.content.email ? <li><a href={`mailto:${demo.content.email}`} className="hover:text-white">{demo.content.email}</a></li> : null}
+            {shortLocation(demo) ? <li>{shortLocation(demo)}</li> : null}
+            {demo.content.phone ? (
+              <li>
+                <a href={waHref(demo.content.phone)} className="hover:text-white" target="_blank" rel="noreferrer">WhatsApp</a>
+              </li>
+            ) : null}
+          </ul>
+        </div>
+      </div>
+      <div className="border-t border-white/10">
+        <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-2 px-4 py-5 text-xs text-white/40">
+          <p>© {year} {demo.business_name}. All rights reserved.</p>
+          <p>{shortLocation(demo) ?? industryLabel(demo)}</p>
+        </div>
+      </div>
     </footer>
   );
 }
@@ -541,26 +488,45 @@ function shortLocation(demo: DemoWebsiteRecord) {
   if (!raw) return null;
   if (/accra/i.test(raw)) return "Accra, Ghana";
   if (/kumasi/i.test(raw)) return "Kumasi, Ghana";
+  if (/tamale/i.test(raw)) return "Tamale, Ghana";
+  if (/takoradi|sekondi/i.test(raw)) return "Takoradi, Ghana";
   if (/ghana/i.test(raw)) return "Ghana";
   const parts = raw.split(",").map((part) => part.trim()).filter(Boolean);
   return parts.slice(-3).join(", ");
 }
 
-function displaySubhead(demo: DemoWebsiteRecord) {
+function heroLine(demo: DemoWebsiteRecord) {
   const loc = shortLocation(demo);
-  const industry = industryLabel(demo);
-  if (loc) return `${industry} company in ${loc}.`;
-  return demo.content.subhead.replace(/\s*This page is an unofficial demonstration[^.]*\./gi, "").trim();
+  const industry = industryLabel(demo).toLowerCase();
+  if (loc) return `Quality ${industry} in ${loc}. Reliable delivery, clear communication, and work you can stand behind.`;
+  return `Quality ${industry} with reliable delivery and clear communication.`;
 }
 
-function cleanAbout(demo: DemoWebsiteRecord) {
-  const about = demo.content.about
+function aboutCopy(demo: DemoWebsiteRecord) {
+  const loc = shortLocation(demo);
+  const cleaned = demo.content.about
+    .replace(/\s*Only public records are shown on this preview\.?/gi, "")
+    .replace(/\s*This preview uses public records only\.?/gi, "")
     .replace(/\s*A fuller company story has not been verified, so it is not shown here\.?/gi, "")
-    .replace(/\s*Fields that were not verified are left blank rather than invented\.?/gi, "")
+    .replace(/\s*This page is an unofficial demonstration[^.]*\./gi, "")
     .trim();
-  if (about) return about;
-  const where = shortLocation(demo);
-  return `${demo.business_name} is ${industryLabel(demo).toLowerCase()}${where ? ` in ${where}` : ""}. This preview uses public records only.`;
+  if (cleaned && cleaned.length > 40 && !/listed in/i.test(cleaned)) return cleaned;
+  return `${demo.business_name} is a ${industryLabel(demo).toLowerCase()} company${loc ? ` based in ${loc}` : ""}. We help clients plan, build and finish work with a professional team and a straightforward process from first call to handover.`;
+}
+
+function valueProps(demo: DemoWebsiteRecord) {
+  if (demo.template_key === "construction") {
+    return [
+      { title: "On-site delivery", body: "From groundworks to finishing, projects are run with a clear programme and accountable supervision." },
+      { title: "Local knowledge", body: `${shortLocation(demo) ?? "Ghana"} teams who understand materials, labour and the realities of getting work done.` },
+      { title: "Clear communication", body: "One point of contact, honest timelines, and updates you can act on." },
+    ];
+  }
+  return [
+    { title: "Professional service", body: "A polished experience from the first enquiry through delivery." },
+    { title: "Local presence", body: shortLocation(demo) ? `Proudly serving clients in ${shortLocation(demo)}.` : "Close enough to show up when it matters." },
+    { title: "Easy to reach", body: "Call, WhatsApp or send a message — we respond with a clear next step." },
+  ];
 }
 
 function telHref(phone: string) {

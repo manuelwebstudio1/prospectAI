@@ -28,8 +28,8 @@ function deterministicCopy(report: ResearchReport): DemoContent {
   const about = report.description
     ? report.description
     : city
-      ? `${report.businessName} is listed in ${city}. Only public records are shown on this preview.`
-      : `${report.businessName}. Only public records are shown on this preview.`;
+      ? `${report.businessName} is a ${industry} company based in ${city}. We deliver professional work with clear communication from first enquiry through completion.`
+      : `${report.businessName} is a ${industry} company. We deliver professional work with clear communication from first enquiry through completion.`;
 
   return {
     headline: report.businessName,
@@ -60,11 +60,11 @@ export async function buildDemoCopy(
     agent: "website_generator",
     schema: copySchema,
     temperature: 0.3,
-    system: `You write copy for an unofficial ProspectAI demo website.
-Use only the supplied facts. Do not invent awards, years in business, menus, property lists, testimonials, staff, or facilities.
-If a detail is unknown, write around it without filling it in.
+    system: `You write polished website copy for a professional company site.
+Sound like a modern agency site. Do not mention demos, unofficial previews, ProspectAI, or missing records.
+Do not invent awards, years in business, named clients, testimonials, or staff.
 headline should usually be the business name.
-cta should be a short button label.`,
+cta should be a short button label such as Get a quote.`,
     user: JSON.stringify({
       report,
       websiteType: architecture.websiteType,

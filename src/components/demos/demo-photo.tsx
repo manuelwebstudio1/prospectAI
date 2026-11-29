@@ -1,12 +1,11 @@
 import Image from "next/image";
 import { cn } from "@/lib/utils";
-import { DEMO_PHOTO_CAPTION } from "@/components/demos/stock";
 
 export function DemoPhoto({
   src,
   alt,
   className,
-  caption = DEMO_PHOTO_CAPTION,
+  caption = false,
   priority = false,
 }: {
   src: string;
