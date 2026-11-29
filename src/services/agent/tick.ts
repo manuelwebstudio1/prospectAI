@@ -1,7 +1,7 @@
-import { env } from "@/lib/env";
 import { tickDiscovery } from "@/services/jobs/process-discovery";
 import { researchBusiness } from "@/services/research/run";
 import { generateDemoWebsite } from "@/services/demos/generate";
+import { verifyDemoPreview } from "@/services/demos/verify-preview";
 import { createOutreachDraft } from "@/services/outreach/draft";
 import { saveOutreach, listOutreach } from "@/services/workspace/outreach-store";
 import { consumeCredit, refundCredit, listCampaignBusinesses, listLeads, listDemos, saveDemo, getLatestInspection, getLatestResearch, updateCampaignStatus } from "@/services/workspace/repository";
@@ -305,16 +305,9 @@ async function runTaskSlice(job: AgentJobRecord, task: AgentTaskRecord, userId: 
       return "Deployments complete.";
     }
     const previewPath = target.preview_path;
-    const absolute = `${env.appUrl.replace(/\/$/, "")}${previewPath}`;
-    let live = false;
-    let error: string | null = null;
-    try {
-      const response = await fetch(absolute, { method: "GET", redirect: "manual" });
-      live = response.ok || response.status === 307 || response.status === 308;
-      if (!live) error = `Preview returned HTTP ${response.status}.`;
-    } catch (caught) {
-      error = caught instanceof Error ? caught.message : "Preview fetch failed.";
-    }
+    const verified = await verifyDemoPreview(target.demo_id);
+    const live = verified.live;
+    const error = verified.error;
     await saveDeployment(
       {
         id: crypto.randomUUID(),

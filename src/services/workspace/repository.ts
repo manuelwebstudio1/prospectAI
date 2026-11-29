@@ -1,5 +1,5 @@
 ﻿import { isSupabaseConfigured } from "@/lib/env";
-import { createSupabaseServerClient } from "@/lib/supabase/server";
+import { createSupabaseServerClient, createSupabaseServiceClient } from "@/lib/supabase/server";
 import { mutateLocalWorkspace, readLocalWorkspace } from "@/lib/dev/local-workspace";
 import {
   emptyProgress,
@@ -839,7 +839,7 @@ export async function getPublicDemo(demoId: string): Promise<DemoWebsiteRecord |
     }
     return demo;
   }
-  const supabase = await createSupabaseServerClient();
+  const supabase = (await createSupabaseServiceClient()) ?? (await createSupabaseServerClient());
   const { data } = await supabase
     ?.from("generated_websites")
     .select("*")
@@ -847,6 +847,7 @@ export async function getPublicDemo(demoId: string): Promise<DemoWebsiteRecord |
     .maybeSingle() ?? { data: null };
   if (!data) return null;
   const demo = mapDemoRow(data as Record<string, unknown>);
+  if (!demo.is_unofficial) return null;
   if (new Date(demo.expires_at).getTime() < Date.now()) {
     return { ...demo, status: "expired" };
   }

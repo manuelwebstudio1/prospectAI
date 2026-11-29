@@ -1,8 +1,8 @@
 import { z } from "zod";
-import { env } from "@/lib/env";
 import { inspectWebsite } from "@/services/website-detection/inspect";
 import { researchBusiness } from "@/services/research/run";
 import { generateDemoWebsite } from "@/services/demos/generate";
+import { verifyDemoPreview } from "@/services/demos/verify-preview";
 import { createOutreachDraft } from "@/services/outreach/draft";
 import { saveOutreach, listOutreach } from "@/services/workspace/outreach-store";
 import { createAgentJob } from "@/services/agent/create-job";
@@ -250,16 +250,9 @@ async function dispatch(name: string, rawArgs: unknown, user: CurrentUser, organ
       if (live?.status === "live") {
         return text({ demoId: demo.demo_id, previewPath: demo.preview_path, status: "live", note: "Already verified." });
       }
-      const absolute = `${env.appUrl.replace(/\/$/, "")}${demo.preview_path}`;
-      let ok = false;
-      let error: string | null = null;
-      try {
-        const response = await fetch(absolute, { method: "GET", redirect: "manual" });
-        ok = response.ok || response.status === 307 || response.status === 308;
-        if (!ok) error = `Preview returned HTTP ${response.status}.`;
-      } catch (caught) {
-        error = caught instanceof Error ? caught.message : "Preview fetch failed.";
-      }
+      const verified = await verifyDemoPreview(demo.demo_id);
+      const ok = verified.live;
+      const error = verified.error;
       await saveDeployment({
         id: crypto.randomUUID(),
         organization_id: organizationId,
