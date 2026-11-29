@@ -1,17 +1,11 @@
 import { NextResponse } from "next/server";
 import { env } from "@/lib/env";
+import { cronAuthorized } from "@/lib/cron-auth";
 import { tickAllJobs } from "@/services/agent/tick";
 import { runSubscriptionLifecycle } from "@/services/billing/lifecycle";
 
 export const runtime = "nodejs";
 export const maxDuration = 60;
-
-function authorized(request: Request) {
-  const secret = env.cronSecret;
-  if (!secret) return false;
-  const header = request.headers.get("authorization");
-  return header === `Bearer ${secret}`;
-}
 
 async function run(request: Request) {
   if (!env.cronSecret) {
@@ -23,7 +17,7 @@ async function run(request: Request) {
       { status: 503 },
     );
   }
-  if (!authorized(request)) {
+  if (!cronAuthorized(request)) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   }
   const [results, lifecycle] = await Promise.all([tickAllJobs(), runSubscriptionLifecycle()]);

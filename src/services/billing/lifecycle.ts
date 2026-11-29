@@ -5,6 +5,25 @@ import { daysUntil } from "@/services/billing/entitlement";
 import { notifyOnce } from "@/services/billing/notifications";
 import type { LocalSubscriptionRecord } from "@/services/workspace/types";
 
+export type LifecycleAction =
+  | "skipped"
+  | "ok"
+  | "trial_3d"
+  | "trial_1d"
+  | "trial_expired"
+  | "subscription_expired"
+  | "already_closed";
+
+export type SubscriptionCronResult = {
+  expiredTrials: number;
+  expiringTrials: number;
+  expiredSubscriptions: number;
+  notificationsCreated: number;
+  processed: number;
+  actions: Array<{ id: string; action: LifecycleAction }>;
+  errors: string[];
+};
+
 async function billingClient() {
   return (await createSupabaseServiceClient()) ?? (await createSupabaseServerClient());
 }
@@ -14,98 +33,163 @@ function accessEnd(row: LocalSubscriptionRecord) {
   return row.current_period_end;
 }
 
-async function remindAndExpire(row: LocalSubscriptionRecord) {
-  const end = accessEnd(row);
-  if (!end) return { id: row.organization_id, action: "skipped" as const };
-  const left = daysUntil(end) ?? 0;
-  const orgId = row.organization_id;
-
-  if (row.status === "trialing" && left === 3) {
-    await notifyOnce({ organizationId: orgId, type: "trial_ending_3d", dedupeKey: `trial_ending_3d:${orgId}` });
-    return { id: orgId, action: "trial_3d" as const };
-  }
-  if (row.status === "trialing" && left === 1) {
-    await notifyOnce({ organizationId: orgId, type: "trial_ending_1d", dedupeKey: `trial_ending_1d:${orgId}` });
-    return { id: orgId, action: "trial_1d" as const };
-  }
-
-  if (left > 0) return { id: orgId, action: "ok" as const };
-
-  if (row.status === "trialing") {
-    await expireSubscription(orgId, "expired");
-    await notifyOnce({ organizationId: orgId, type: "trial_expired", dedupeKey: `trial_expired:${orgId}` });
-    return { id: orgId, action: "trial_expired" as const };
-  }
-  if (row.status === "active") {
-    await expireSubscription(orgId, "expired");
-    await notifyOnce({
-      organizationId: orgId,
-      type: "subscription_expired",
-      dedupeKey: `subscription_expired:${orgId}:${end}`,
-    });
-    return { id: orgId, action: "subscription_expired" as const };
-  }
-  return { id: orgId, action: "already_closed" as const };
+export function classifyLifecycleAction(
+  status: LocalSubscriptionRecord["status"],
+  daysLeft: number | null,
+): LifecycleAction {
+  if (daysLeft === null) return "skipped";
+  if (status === "trialing" && daysLeft > 0 && daysLeft <= 1) return "trial_1d";
+  if (status === "trialing" && daysLeft > 1 && daysLeft <= 3) return "trial_3d";
+  if (daysLeft > 0) return "ok";
+  if (status === "trialing") return "trial_expired";
+  if (status === "active") return "subscription_expired";
+  return "already_closed";
 }
 
-async function expireSubscription(organizationId: string, status: "expired") {
+export function summarizeLifecycleActions(
+  actions: Array<{ action: LifecycleAction; created: number }>,
+): Pick<SubscriptionCronResult, "expiredTrials" | "expiringTrials" | "expiredSubscriptions" | "notificationsCreated"> {
+  return {
+    expiredTrials: actions.filter((item) => item.action === "trial_expired").length,
+    expiringTrials: actions.filter((item) => item.action === "trial_3d" || item.action === "trial_1d").length,
+    expiredSubscriptions: actions.filter((item) => item.action === "subscription_expired").length,
+    notificationsCreated: actions.reduce((sum, item) => sum + item.created, 0),
+  };
+}
+
+async function remindAndExpire(row: LocalSubscriptionRecord, now = new Date()) {
+  const end = accessEnd(row);
+  const left = daysUntil(end, now);
+  const action = classifyLifecycleAction(row.status, left);
+  const orgId = row.organization_id;
+  let created = 0;
+
+  if (action === "trial_3d") {
+    created = (await notifyOnce({ organizationId: orgId, type: "trial_ending_3d", dedupeKey: `trial_ending_3d:${orgId}` })).created;
+  } else if (action === "trial_1d") {
+    created = (await notifyOnce({ organizationId: orgId, type: "trial_ending_1d", dedupeKey: `trial_ending_1d:${orgId}` })).created;
+  } else if (action === "trial_expired") {
+    await expireSubscription(orgId);
+    created = (await notifyOnce({ organizationId: orgId, type: "trial_expired", dedupeKey: `trial_expired:${orgId}` })).created;
+  } else if (action === "subscription_expired") {
+    await expireSubscription(orgId);
+    created = (
+      await notifyOnce({
+        organizationId: orgId,
+        type: "subscription_expired",
+        dedupeKey: `subscription_expired:${orgId}:${end}`,
+      })
+    ).created;
+  }
+
+  return { id: orgId, action, created };
+}
+
+async function expireSubscription(organizationId: string) {
   const now = new Date().toISOString();
   if (!isSupabaseConfigured()) {
     await mutateLocalWorkspace((workspace) => {
       if (!workspace.subscription || workspace.subscription.organization_id !== organizationId) return;
-      workspace.subscription.status = status;
+      if (workspace.subscription.status !== "trialing" && workspace.subscription.status !== "active") return;
+      workspace.subscription.status = "expired";
       workspace.subscription.updated_at = now;
     });
     return;
   }
   const supabase = await billingClient();
-  await supabase
-    ?.from("subscriptions")
-    .update({ status, updated_at: now })
+  if (!supabase) throw new Error("Database client is not available.");
+  const { error } = await supabase
+    .from("subscriptions")
+    .update({ status: "expired", updated_at: now })
     .eq("organization_id", organizationId)
     .in("status", ["trialing", "active"]);
+  if (error) throw new Error(error.message);
+}
+
+function emptyResult(): SubscriptionCronResult {
+  return {
+    expiredTrials: 0,
+    expiringTrials: 0,
+    expiredSubscriptions: 0,
+    notificationsCreated: 0,
+    processed: 0,
+    actions: [],
+    errors: [],
+  };
 }
 
 let lastRunAt = 0;
 
 export async function runSubscriptionLifecycleThrottled(minIntervalMs = 60 * 60 * 1000) {
-  if (Date.now() - lastRunAt < minIntervalMs) return { skipped: true as const, processed: 0, actions: [] as Array<{ id: string; action: string }> };
+  if (Date.now() - lastRunAt < minIntervalMs) {
+    return { skipped: true as const, ...emptyResult() };
+  }
   lastRunAt = Date.now();
   return runSubscriptionLifecycle();
 }
 
-export async function runSubscriptionLifecycle() {
-  const nowIso = new Date().toISOString();
-  if (!isSupabaseConfigured()) {
-    const workspace = await readLocalWorkspace();
-    if (!workspace.subscription) return { processed: 0, actions: [] as Array<{ id: string; action: string }> };
-    const result = await remindAndExpire(workspace.subscription);
-    return { processed: 1, actions: [result] };
-  }
+export async function runSubscriptionLifecycle(now = new Date()): Promise<SubscriptionCronResult> {
+  const result = emptyResult();
+  const nowIso = now.toISOString();
 
-  const supabase = await billingClient();
-  const { data } = (await supabase
-    ?.from("subscriptions")
-    .select("organization_id, status, billing_interval, current_period_start, current_period_end, trial_starts_at, trial_ends_at, moolre_external_ref, updated_at, subscription_plans(slug)")
-    .in("status", ["trialing", "active"])
-    .limit(500)) ?? { data: [] };
+  try {
+    if (!isSupabaseConfigured()) {
+      const workspace = await readLocalWorkspace();
+      if (!workspace.subscription) return result;
+      const item = await remindAndExpire(workspace.subscription, now);
+      result.actions = [{ id: item.id, action: item.action }];
+      result.processed = 1;
+      Object.assign(result, summarizeLifecycleActions([item]));
+      return result;
+    }
 
-  const actions = [];
-  for (const row of data ?? []) {
-    const plan = Array.isArray(row.subscription_plans) ? row.subscription_plans[0] : row.subscription_plans;
-    const record: LocalSubscriptionRecord = {
-      organization_id: row.organization_id,
-      plan_slug: plan?.slug ?? "starter",
-      status: row.status,
-      billing_interval: row.billing_interval ?? "monthly",
-      current_period_start: row.current_period_start,
-      current_period_end: row.current_period_end,
-      trial_starts_at: row.trial_starts_at,
-      trial_ends_at: row.trial_ends_at,
-      last_external_ref: row.moolre_external_ref ?? null,
-      updated_at: row.updated_at ?? nowIso,
-    };
-    actions.push(await remindAndExpire(record));
+    const supabase = await billingClient();
+    if (!supabase) {
+      result.errors.push("Supabase server client is not configured.");
+      return result;
+    }
+
+    const { data, error } = await supabase
+      .from("subscriptions")
+      .select(
+        "organization_id, status, billing_interval, current_period_start, current_period_end, trial_starts_at, trial_ends_at, moolre_external_ref, updated_at, subscription_plans(slug)",
+      )
+      .in("status", ["trialing", "active"])
+      .limit(500);
+
+    if (error) {
+      result.errors.push(error.message);
+      return result;
+    }
+
+    const counted: Array<{ action: LifecycleAction; created: number }> = [];
+    for (const row of data ?? []) {
+      try {
+        const plan = Array.isArray(row.subscription_plans) ? row.subscription_plans[0] : row.subscription_plans;
+        const record: LocalSubscriptionRecord = {
+          organization_id: row.organization_id,
+          plan_slug: plan?.slug ?? "starter",
+          status: row.status,
+          billing_interval: row.billing_interval ?? "monthly",
+          current_period_start: row.current_period_start,
+          current_period_end: row.current_period_end,
+          trial_starts_at: row.trial_starts_at,
+          trial_ends_at: row.trial_ends_at,
+          last_external_ref: row.moolre_external_ref ?? null,
+          updated_at: row.updated_at ?? nowIso,
+        };
+        const item = await remindAndExpire(record, now);
+        result.actions.push({ id: item.id, action: item.action });
+        counted.push(item);
+      } catch (error) {
+        result.errors.push(error instanceof Error ? error.message : "Subscription update failed.");
+      }
+    }
+    result.processed = counted.length;
+    Object.assign(result, summarizeLifecycleActions(counted));
+    return result;
+  } catch (error) {
+    result.errors.push(error instanceof Error ? error.message : "Subscription check failed.");
+    return result;
   }
-  return { processed: actions.length, actions };
 }

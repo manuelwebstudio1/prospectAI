@@ -106,17 +106,17 @@ export async function notifyOnce(input: {
   dedupeKey: string;
   email?: string | null;
   extraBody?: string;
-}) {
+}): Promise<{ created: number }> {
   const copy = COPY[input.type];
   const body = input.extraBody ? `${copy.body} ${input.extraBody}` : copy.body;
   const members = await workspaceMembers(input.organizationId);
   const now = new Date().toISOString();
 
   if (!isSupabaseConfigured()) {
-    await mutateLocalWorkspace((workspace) => {
+    const created = await mutateLocalWorkspace((workspace) => {
       workspace.notifications ??= [];
       if (workspace.notifications.some((item) => item.type === input.type && item.dedupe_key === input.dedupeKey)) {
-        return;
+        return 0;
       }
       workspace.notifications.unshift({
         id: crypto.randomUUID(),
@@ -130,14 +130,16 @@ export async function notifyOnce(input: {
         dedupe_key: input.dedupeKey,
         created_at: now,
       });
+      return 1;
     });
-    if (input.email) await sendEmail(input.email, copy.title, body);
-    return;
+    if (created && input.email) await sendEmail(input.email, copy.title, body);
+    return { created };
   }
 
   const supabase = await billingClient();
-  if (!supabase) return;
+  if (!supabase) return { created: 0 };
 
+  let created = 0;
   for (const member of members) {
     const { error } = await supabase.from("notifications").insert({
       organization_id: input.organizationId,
@@ -148,11 +150,12 @@ export async function notifyOnce(input: {
       href: copy.href,
       dedupe_key: input.dedupeKey,
     });
-    if (error && error.code !== "23505") {
-      throw new Error(error.message);
-    }
-    if (!error && member.email) await sendEmail(member.email, copy.title, body);
+    if (error?.code === "23505") continue;
+    if (error) throw new Error(error.message);
+    created += 1;
+    if (member.email) await sendEmail(member.email, copy.title, body);
   }
+  return { created };
 }
 
 export async function listUserNotifications(userId: string, limit = 20): Promise<NotificationRecord[]> {

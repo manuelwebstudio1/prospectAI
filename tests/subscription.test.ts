@@ -6,6 +6,7 @@ import {
   evaluateSubscription,
   summarizeCredits,
 } from "@/services/billing/entitlement";
+import { classifyLifecycleAction, summarizeLifecycleActions } from "@/services/billing/lifecycle";
 import type { LocalSubscriptionRecord } from "@/services/workspace/types";
 import type { CreditBucketMap } from "@/services/workspace/billing-store";
 
@@ -102,5 +103,34 @@ describe("usage thresholds", () => {
 describe("daysUntil", () => {
   it("counts remaining calendar days using server time", () => {
     expect(daysUntil("2026-11-27T00:00:00.000Z", new Date("2026-11-26T00:00:00.000Z"))).toBe(1);
+  });
+});
+
+describe("subscription cron classification", () => {
+  it("flags trials 3 days and 1 day from expiry, and expires past-due rows", () => {
+    expect(classifyLifecycleAction("trialing", 3)).toBe("trial_3d");
+    expect(classifyLifecycleAction("trialing", 2)).toBe("trial_3d");
+    expect(classifyLifecycleAction("trialing", 1)).toBe("trial_1d");
+    expect(classifyLifecycleAction("trialing", 0)).toBe("trial_expired");
+    expect(classifyLifecycleAction("trialing", -1)).toBe("trial_expired");
+    expect(classifyLifecycleAction("active", 0)).toBe("subscription_expired");
+    expect(classifyLifecycleAction("active", 12)).toBe("ok");
+  });
+
+  it("counts expired trials, expiring trials, paid expiries, and notifications", () => {
+    expect(
+      summarizeLifecycleActions([
+        { action: "trial_expired", created: 2 },
+        { action: "trial_3d", created: 1 },
+        { action: "trial_1d", created: 0 },
+        { action: "subscription_expired", created: 3 },
+        { action: "ok", created: 0 },
+      ]),
+    ).toEqual({
+      expiredTrials: 1,
+      expiringTrials: 2,
+      expiredSubscriptions: 1,
+      notificationsCreated: 6,
+    });
   });
 });
