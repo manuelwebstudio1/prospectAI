@@ -69,7 +69,7 @@ export function MessageActions({
             <p className="text-xs text-muted-foreground">
               {message.channel === "email"
                 ? "Resend is not configured. The draft can be copied or marked sent manually."
-                : "WhatsApp Cloud API is not configured. After approval you can open WhatsApp yourself or mark it sent manually."}
+                : "After approval, open WhatsApp with the draft or mark it sent yourself."}
             </p>
           ) : null}
           {message.is_sample ? (

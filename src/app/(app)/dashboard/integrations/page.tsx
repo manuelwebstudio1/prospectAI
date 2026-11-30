@@ -27,7 +27,9 @@ export default function IntegrationsPage() {
         </p>
       </div>
       <div className="grid gap-3">
-        {Object.entries(status).map(([key, connected]) => (
+        {Object.entries(status)
+          .filter(([key]) => key !== "whatsapp")
+          .map(([key, connected]) => (
           <div key={key} className="surface-card flex items-center justify-between px-5 py-4">
             <div>
               <p className="font-medium">{labels[key] ?? key}</p>

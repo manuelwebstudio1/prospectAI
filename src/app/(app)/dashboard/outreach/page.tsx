@@ -42,16 +42,12 @@ export default async function OutreachPage() {
         </form>
       </div>
 
-      <div className="grid gap-3 sm:grid-cols-2">
+      {integrations.resend ? (
         <div className="surface-card px-5 py-4 text-sm">
-          <p className="font-medium">Email (Resend)</p>
-          <p className="text-muted-foreground">{integrations.resend ? "Configured" : "Not configured — API send disabled"}</p>
+          <p className="font-medium">Email</p>
+          <p className="text-muted-foreground">Approved email drafts can be sent from ProspectAI.</p>
         </div>
-        <div className="surface-card px-5 py-4 text-sm">
-          <p className="font-medium">WhatsApp Cloud API</p>
-          <p className="text-muted-foreground">{integrations.whatsapp ? "Configured" : "Not configured — manual send after approval only"}</p>
-        </div>
-      </div>
+      ) : null}
 
       <div className="surface-card overflow-x-auto p-4">
         <p className="mb-3 text-sm font-semibold">Pipeline</p>
