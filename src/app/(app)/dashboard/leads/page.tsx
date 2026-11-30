@@ -33,7 +33,7 @@ export default async function LeadsPage({
         <div>
           <h1 className="text-2xl font-bold tracking-tight">All leads</h1>
           <p className="text-sm text-muted-foreground">
-            Every stored discovery becomes a lead. Filter by CRM stage from Outreach, then open a profile to draft a message.
+            Every stored discovery becomes a lead. Filter by CRM stage, then open a profile to review the business.
             {stage ? ` Showing stage: ${stage.replaceAll("_", " ")}.` : ""}
           </p>
           {stage ? (

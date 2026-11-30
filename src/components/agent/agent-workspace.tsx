@@ -9,14 +9,14 @@ import { Textarea } from "@/components/ui/textarea";
 import { Progress } from "@/components/ui/progress";
 import type { AgentActivityRecord, AgentJobRecord, AgentTaskRecord } from "@/services/agent/types";
 import type { AgentPlan } from "@/services/agent/types";
+import { OUTREACH_ENABLED } from "@/config/features";
 
 const EXAMPLES = [
   "Find 20 construction companies in Kumasi without professional websites and generate demos for them.",
-  "Find 15 real estate businesses in Accra, Ghana, that do not have professional websites. Research each business and prepare outreach messages.",
+  "Find 15 real estate businesses in Accra, Ghana, that do not have professional websites. Research each business.",
   "Research my latest leads.",
   "Generate demos for my highest-scoring opportunities.",
   "Show me businesses whose demos have been deployed.",
-  "Prepare outreach messages for my latest prospects.",
 ];
 
 type JobRow = { job: AgentJobRecord; tasks: AgentTaskRecord[] };
@@ -148,8 +148,7 @@ export function AgentWorkspace() {
         <p className="text-xs font-semibold uppercase tracking-[0.16em] text-primary">Autonomous agent</p>
         <h1 className="mt-1 text-2xl font-bold tracking-tight">Agent Command Center</h1>
         <p className="mt-1 max-w-2xl text-sm text-muted-foreground">
-          Give a high-level instruction. The orchestrator plans discovery, research, scoring, demos, deployment and
-          outreach drafts — without sending messages until you approve them.
+          Give a high-level instruction. The orchestrator plans discovery, research, scoring, demos and deployment.
         </p>
       </div>
 
@@ -163,8 +162,8 @@ export function AgentWorkspace() {
           <p className="mt-1 font-semibold">Build a profile for each lead and generate an unofficial preview site</p>
         </div>
         <div className="surface-card px-4 py-3 text-sm">
-          <p className="text-muted-foreground">Outreach drafts</p>
-          <p className="mt-1 font-semibold">Prepare messages for you to review — nothing is sent until you approve</p>
+          <p className="text-muted-foreground">Lead pipeline</p>
+          <p className="mt-1 font-semibold">Keep promising companies in your CRM as you follow up yourself</p>
         </div>
       </div>
 
@@ -242,14 +241,14 @@ export function AgentWorkspace() {
                 </div>
               </div>
 
-              <div className="grid gap-3 sm:grid-cols-3 lg:grid-cols-6">
+              <div className="grid gap-3 sm:grid-cols-3 lg:grid-cols-5">
                 {[
                   ["Discovered", counters?.discovered ?? 0],
                   ["Researched", counters?.researched ?? 0],
                   ["Analyzed", counters?.analyzed ?? 0],
                   ["Demos", counters?.generated ?? 0],
                   ["Deployed", counters?.deployed ?? 0],
-                  ["Drafts", counters?.outreachDrafts ?? 0],
+                  ...(OUTREACH_ENABLED ? [["Drafts", counters?.outreachDrafts ?? 0] as const] : []),
                 ].map(([label, value]) => (
                   <div key={String(label)} className="surface-card px-3 py-3">
                     <p className="text-xs text-muted-foreground">{label}</p>
@@ -311,11 +310,7 @@ export function AgentWorkspace() {
             ))}
           </ul>
           <p className="text-xs text-muted-foreground">
-            Outreach drafts stay in{" "}
-            <Link href="/dashboard/outreach" className="font-medium text-primary underline-offset-2 hover:underline">
-              Outreach
-            </Link>
-            . Demos live under{" "}
+            Demos live under{" "}
             <Link href="/dashboard/demos" className="font-medium text-primary underline-offset-2 hover:underline">
               Demo Websites
             </Link>

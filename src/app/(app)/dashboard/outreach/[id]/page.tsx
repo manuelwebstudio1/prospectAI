@@ -16,10 +16,12 @@ import {
 } from "../actions";
 import { getLead } from "@/services/workspace/repository";
 import { getOutreach, listOutreachEvents } from "@/services/workspace/outreach-store";
+import { OUTREACH_ENABLED } from "@/config/features";
 
 export const metadata: Metadata = { title: "Outreach message" };
 
 export default async function OutreachDetailPage({ params }: { params: Promise<{ id: string }> }) {
+  if (!OUTREACH_ENABLED) redirect("/dashboard/leads");
   const { id } = await params;
   const user = await getCurrentUser();
   if (!user?.organizationId) redirect("/login");

@@ -44,7 +44,6 @@ export function planFeaturesFromLimits(plan: PlanLimits): string[] {
       discovery,
       websites,
       "Advanced AI research",
-      "AI outreach assistance",
       "Campaign management",
       "Demo website management",
       "Analytics dashboard",

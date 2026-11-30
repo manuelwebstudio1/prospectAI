@@ -14,8 +14,13 @@ import {
   updateLeadStage,
 } from "@/services/workspace/outreach-store";
 import type { LeadStage, OutreachChannel } from "@/types";
+import { OUTREACH_ENABLED } from "@/config/features";
 
 export type OutreachActionState = { error?: string; success?: string } | null;
+
+function outreachOff(): OutreachActionState {
+  return { error: "Outreach is not available yet." };
+}
 
 function revalidateLead(leadId: string) {
   revalidatePath("/dashboard/outreach");
@@ -28,6 +33,7 @@ export async function draftOutreachAction(
   _prev: OutreachActionState,
   formData: FormData,
 ): Promise<OutreachActionState> {
+  if (!OUTREACH_ENABLED) return outreachOff();
   const user = await getCurrentUser();
   if (!user?.organizationId) return { error: "You need to be signed in." };
   const leadId = String(formData.get("leadId") ?? "");
@@ -57,6 +63,7 @@ export async function draftOutreachAction(
 }
 
 export async function saveDraftEditsAction(formData: FormData) {
+  if (!OUTREACH_ENABLED) return;
   const user = await getCurrentUser();
   if (!user?.organizationId) return;
   const message = await getOutreach(user.organizationId, String(formData.get("messageId") ?? ""));
@@ -72,6 +79,7 @@ export async function approveOutreachAction(
   _prev: OutreachActionState,
   formData: FormData,
 ): Promise<OutreachActionState> {
+  if (!OUTREACH_ENABLED) return outreachOff();
   const user = await getCurrentUser();
   if (!user?.organizationId) return { error: "You need to be signed in." };
   const scheduledRaw = String(formData.get("scheduledAt") ?? "").trim();
@@ -97,6 +105,7 @@ export async function sendOutreachAction(
   _prev: OutreachActionState,
   formData: FormData,
 ): Promise<OutreachActionState> {
+  if (!OUTREACH_ENABLED) return outreachOff();
   const user = await getCurrentUser();
   if (!user?.organizationId) return { error: "You need to be signed in." };
   const method = String(formData.get("method") ?? "api") === "manual" ? "manual" : "api";
@@ -123,6 +132,7 @@ export async function sendOutreachAction(
 }
 
 export async function cancelOutreachAction(formData: FormData) {
+  if (!OUTREACH_ENABLED) return;
   const user = await getCurrentUser();
   if (!user?.organizationId) return;
   const message = await getOutreach(user.organizationId, String(formData.get("messageId") ?? ""));
@@ -134,6 +144,7 @@ export async function cancelOutreachAction(formData: FormData) {
 }
 
 export async function sendDueOutreachAction() {
+  if (!OUTREACH_ENABLED) return;
   const user = await getCurrentUser();
   if (!user?.organizationId) return;
   await sendDueOutreach(user.organizationId);
@@ -168,6 +179,7 @@ export async function addLeadNoteAction(formData: FormData) {
 }
 
 export async function createFollowUpAction(formData: FormData) {
+  if (!OUTREACH_ENABLED) return;
   const user = await getCurrentUser();
   if (!user?.organizationId) return;
   const source = await getOutreach(user.organizationId, String(formData.get("messageId") ?? ""));

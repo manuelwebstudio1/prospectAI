@@ -32,6 +32,7 @@ import {
 import { assertRateLimit, assertToolAllowed, requireOrganization } from "@/lib/mcp/guards";
 import { getIdempotentResult, saveIdempotentResult } from "@/lib/mcp/store";
 import type { CurrentUser } from "@/types";
+import { OUTREACH_ENABLED } from "@/config/features";
 
 const text = (value: unknown) => JSON.stringify(value, null, 2);
 const uuid = z.string().uuid();
@@ -340,6 +341,7 @@ async function dispatch(name: string, rawArgs: unknown, user: CurrentUser, organ
       });
     }
     case "prepare_outreach": {
+      if (!OUTREACH_ENABLED) return text({ error: "Outreach is not available in this workspace yet." });
       const args = outreachSchema.parse(rawArgs);
       await assertCredits(organizationId, "outreach");
       const lead = await getLead(organizationId, args.leadId);
@@ -369,6 +371,7 @@ async function dispatch(name: string, rawArgs: unknown, user: CurrentUser, organ
       });
     }
     case "get_outreach_drafts": {
+      if (!OUTREACH_ENABLED) return text({ error: "Outreach is not available in this workspace yet." });
       emptyShape.parse(rawArgs ?? {});
       const messages = await listOutreach(organizationId);
       return text(

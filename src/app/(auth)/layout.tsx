@@ -13,7 +13,7 @@ export default function AuthLayout({ children }: { children: React.ReactNode }) 
             Find your next client before they start looking for a developer.
           </p>
           <p className="mt-4 max-w-md text-sm leading-6 text-[#6f6a64]">
-            Campaigns, website detection, research, demos and approved outreach — in one workspace built for Ghana first.
+            Campaigns, website detection, research and demos — in one workspace built for Ghana first.
           </p>
         </div>
         <p className="text-xs text-[#9a9289]">ProspectAI · Client acquisition for web professionals</p>

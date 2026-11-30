@@ -53,9 +53,8 @@ export default async function AuthorizePage({
       <p className="text-xs font-semibold uppercase tracking-[0.16em] text-primary">ProspectAI connector</p>
       <h1 className="mt-2 text-2xl font-bold tracking-tight">Allow Grok Bot to use this workspace?</h1>
       <p className="mt-2 text-sm text-muted-foreground">
-        This is ProspectAI OAuth for the MCP connector. It is not an xAI API key. The bot can start discovery, research,
-        demos and outreach drafts for <strong>{user.organizationName ?? "your workspace"}</strong>. It cannot send
-        messages until you approve them in ProspectAI.
+        This is ProspectAI OAuth for the MCP connector. It is not an xAI API key. The bot can start discovery, research
+        and demos for <strong>{user.organizationName ?? "your workspace"}</strong>.
       </p>
       {error ? (
         <p className="mt-6 rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-800">{error}</p>

@@ -9,7 +9,6 @@ const flow = [
   { title: "Configure a campaign", body: "Pick Ghana (or another supported country), a city, an industry and a discovery limit based on your plan." },
   { title: "Agents go to work", body: "The hunter finds businesses from authorized sources. The inspector checks websites. The researcher writes a structured report." },
   { title: "Generate a demo", body: "The architect chooses a structure. The generator produces a personalized, unofficial preview site." },
-  { title: "Approve outreach", body: "The sales assistant drafts a message. You edit, approve, then send. Nothing goes out without you." },
   { title: "Track the lead", body: "Move the prospect through the pipeline until they become a paying client." },
 ];
 

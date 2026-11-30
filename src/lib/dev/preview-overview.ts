@@ -168,7 +168,7 @@ export function getPreviewOverview(userName: string): DashboardOverview {
       features: [
         "Business discovery (10,000 credits)",
         "AI website generation (Unlimited)",
-        "Outreach & follow-ups",
+        "Demo website management",
         "Team members (Up to 5)",
       ],
       status: "active",

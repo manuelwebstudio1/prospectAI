@@ -36,7 +36,7 @@ describe("advertised plan limits", () => {
       "10,000 business discoveries / month",
       "Unlimited AI website generation",
       "Advanced AI research",
-      "AI outreach assistance",
+      "Campaign management",
     ]);
     expect(getPlan("agency").features.slice(0, 4)).toEqual([
       "40,000 business discoveries / month",

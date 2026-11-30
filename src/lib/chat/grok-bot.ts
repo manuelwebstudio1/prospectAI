@@ -10,7 +10,7 @@ export function grokBotReply(message: string): string {
   }
 
   if (/(how it works|how does|workflow|steps|campaign)/.test(text)) {
-    return "Here is the flow:\n\n1. Create a workspace and start a campaign (city, industry, website status).\n2. ProspectAI discovers businesses and checks whether they have a real website.\n3. Research is compiled from verified records only — we do not invent facts.\n4. A personalized unofficial demo site is generated.\n5. Outreach drafts wait for your approval. Nothing is sent until you say so.\n\nSee /how-it-works for the full walkthrough.";
+    return "Here is the flow:\n\n1. Create a workspace and start a campaign (city, industry, website status).\n2. ProspectAI discovers businesses and checks whether they have a real website.\n3. Research is compiled from verified records only — we do not invent facts.\n4. A personalized unofficial demo site is generated.\n5. Track the lead in your pipeline until they become a client.\n\nSee /how-it-works for the full walkthrough.";
   }
 
   if (/(sign up|signup|register|account|workspace|start|trial)/.test(text)) {
@@ -26,7 +26,7 @@ export function grokBotReply(message: string): string {
   }
 
   if (/(feature|discover|demo|outreach|website|research)/.test(text)) {
-    return "ProspectAI includes:\n\n• Campaign-based business discovery\n• Website detection (never guessed as fact)\n• Structured research that refuses to invent details\n• Personalized unofficial demo websites\n• Approval-first email and WhatsApp outreach\n• A lightweight CRM for your pipeline\n\nDetails live on /features.";
+    return "ProspectAI includes:\n\n• Campaign-based business discovery\n• Website detection (never guessed as fact)\n• Structured research that refuses to invent details\n• Personalized unofficial demo websites\n• A lightweight CRM for your pipeline\n\nDetails live on /features.";
   }
 
   if (/(contact|support|help|human|email)/.test(text)) {

@@ -4,6 +4,7 @@ import { emptyCounters, type AgentJobRecord, type AgentPlan, type AgentTaskRecor
 import { insertAgentJob, listDeployments, listOpportunityScores } from "@/services/agent/store";
 import { getCreditBalance, listBusinesses, listDemos } from "@/services/workspace/repository";
 import type { CurrentUser } from "@/types";
+import { OUTREACH_ENABLED } from "@/config/features";
 
 export type CreateAgentJobResult =
   | { ok: true; job: AgentJobRecord; needsConfirmation?: false }
@@ -55,7 +56,7 @@ export function buildTaskList(jobId: string, organizationId: string, plan: Agent
     add("generate", "Generate personalized website demos");
     add("deploy", "Publish verified demo previews");
   }
-  if (plan.includeOutreach) add("outreach", "Prepare outreach drafts for approval");
+  if (OUTREACH_ENABLED && plan.includeOutreach) add("outreach", "Prepare outreach drafts for approval");
   add("report", "Produce a final campaign report");
   return items;
 }

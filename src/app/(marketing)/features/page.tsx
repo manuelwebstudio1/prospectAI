@@ -26,7 +26,6 @@ const groups = [
     title: "Conversion",
     items: [
       "Personalized unofficial demo websites",
-      "Sales assistant drafts that require human approval",
       "Lead pipeline from new lead to converted client",
       "Usage credits enforced on the server",
     ],
@@ -43,7 +42,7 @@ export default function FeaturesPage() {
             Everything you need to win website <em className="italic">clients</em>
           </>
         }
-        description="ProspectAI combines discovery, research, demo generation and outreach in one workspace. Each capability is designed to be real, not decorative."
+        description="ProspectAI combines discovery, research and demo generation in one workspace. Each capability is designed to be real, not decorative."
       />
       <div className="mt-14 grid gap-6 lg:grid-cols-3">
         {groups.map((group) => (

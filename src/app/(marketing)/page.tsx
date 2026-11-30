@@ -9,7 +9,7 @@ const steps = [
   { title: "Configure a campaign", body: "Choose a city, industry and website status. ProspectAI queues a discovery job instantly." },
   { title: "Discover and inspect", body: "Authorized data sources find businesses. The inspector verifies whether a real website exists." },
   { title: "Research and generate", body: "The research agent builds a structured profile. The generator creates a personalized demo." },
-  { title: "Outreach with approval", body: "Sales messages are drafted for you. Nothing is sent until you approve it." },
+  { title: "Track and convert", body: "Move each prospect through your pipeline and present the demo when you are ready." },
 ];
 
 const features = [
@@ -18,7 +18,7 @@ const features = [
   { icon: Bot, title: "Multi-agent AI", body: "Specialized agents for hunting, inspecting, researching, architecting, generating and selling." },
   { icon: Sparkles, title: "Demo websites", body: "Industry templates personalized with verified information, clearly labelled as unofficial previews." },
   { icon: Target, title: "Lightweight CRM", body: "Pipeline stages from new lead to converted client, with notes, tags and activity history." },
-  { icon: Zap, title: "Usage-based credits", body: "Separate counters for discovery, research, generation and outreach. Enforced server-side." },
+  { icon: Zap, title: "Usage-based credits", body: "Separate counters for discovery, research and generation. Enforced server-side." },
 ];
 
 export default async function LandingPage() {
@@ -39,7 +39,7 @@ export default async function LandingPage() {
             <strong className="font-bold">Win</strong> clients.
           </h1>
           <p className="mt-6 max-w-xl text-base leading-7 text-[#6f6a64] sm:text-lg">
-            Discover businesses without professional websites, generate personalized demos, and run outreach — without spending your week on manual prospecting.
+            Discover businesses without professional websites and generate personalized demos — without spending your week on manual prospecting.
           </p>
           <div className="mt-9">
             <CtaLink href="/register" size="lg">

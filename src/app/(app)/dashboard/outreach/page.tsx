@@ -9,10 +9,12 @@ import { LEAD_STAGES } from "@/constants";
 import { listLeads } from "@/services/workspace/repository";
 import { listOutreach } from "@/services/workspace/outreach-store";
 import { sendDueOutreachAction } from "./actions";
+import { OUTREACH_ENABLED } from "@/config/features";
 
 export const metadata: Metadata = { title: "Outreach" };
 
 export default async function OutreachPage() {
+  if (!OUTREACH_ENABLED) redirect("/dashboard/leads");
   const user = await getCurrentUser();
   if (!user?.organizationId) redirect("/login");
   const [messages, leads] = await Promise.all([

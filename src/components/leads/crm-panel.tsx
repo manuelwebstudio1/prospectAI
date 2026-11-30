@@ -4,6 +4,7 @@ import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { DraftOutreachForm } from "@/components/outreach/draft-form";
 import { addLeadNoteAction, updateLeadStageAction } from "@/app/(app)/dashboard/outreach/actions";
+import { OUTREACH_ENABLED } from "@/config/features";
 import type { LeadNoteRecord } from "@/services/workspace/types";
 import type { LeadStage } from "@/types";
 import Link from "next/link";
@@ -55,21 +56,23 @@ export function CrmPanel({
           </ul>
         </div>
       </article>
-      <article className="surface-card space-y-4 p-5">
-        <h2 className="font-semibold">Outreach draft</h2>
-        <DraftOutreachForm leadId={leadId} />
-        {drafts.length ? (
-          <ul className="space-y-2 text-sm">
-            {drafts.map((item) => (
-              <li key={item.id}>
-                <Link href={`/dashboard/outreach/${item.id}`} className="font-medium hover:text-primary">
-                  {item.channel} · {item.status}
-                </Link>
-              </li>
-            ))}
-          </ul>
-        ) : null}
-      </article>
+      {OUTREACH_ENABLED ? (
+        <article className="surface-card space-y-4 p-5">
+          <h2 className="font-semibold">Outreach draft</h2>
+          <DraftOutreachForm leadId={leadId} />
+          {drafts.length ? (
+            <ul className="space-y-2 text-sm">
+              {drafts.map((item) => (
+                <li key={item.id}>
+                  <Link href={`/dashboard/outreach/${item.id}`} className="font-medium hover:text-primary">
+                    {item.channel} · {item.status}
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          ) : null}
+        </article>
+      ) : null}
     </div>
   );
 }
