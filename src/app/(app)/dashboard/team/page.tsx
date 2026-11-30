@@ -6,10 +6,12 @@ import { createSupabaseServerClient } from "@/lib/supabase/server";
 import { getRuntimePlan } from "@/services/admin/store";
 import { getSubscription } from "@/services/workspace/billing-store";
 import type { PlanSlug } from "@/config/plans";
+import { TEAM_ENABLED } from "@/config/features";
 
 export const metadata: Metadata = { title: "Team" };
 
 export default async function TeamPage() {
+  if (!TEAM_ENABLED) redirect("/dashboard/settings");
   const user = await getCurrentUser();
   if (!user?.organizationId) redirect("/login");
 

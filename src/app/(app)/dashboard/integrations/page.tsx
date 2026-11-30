@@ -1,4 +1,6 @@
 import type { Metadata } from "next";
+import { redirect } from "next/navigation";
+import { INTEGRATIONS_ENABLED } from "@/config/features";
 import { integrationStatus } from "@/lib/env";
 
 export const metadata: Metadata = { title: "Integrations" };
@@ -17,6 +19,7 @@ const labels: Record<string, string> = {
 };
 
 export default function IntegrationsPage() {
+  if (!INTEGRATIONS_ENABLED) redirect("/dashboard/settings");
   const status = integrationStatus();
   return (
     <div className="mx-auto max-w-3xl animate-enter space-y-5">
