@@ -4,10 +4,21 @@ import type { CurrentUser, DashboardOverview, PlanUsage, WebsiteStatus } from "@
 import { listBusinesses, listCampaigns, listDemos, listLeads } from "@/services/workspace/repository";
 import { getSubscription, listCreditBalances } from "@/services/workspace/billing-store";
 import { planUsageFromSubscription } from "@/services/billing/plan-usage";
+import { ensureWorkspaceTrial } from "@/services/billing/grant-trial";
+
+async function attachTrial(user: CurrentUser) {
+  if (!user.organizationId) return;
+  await ensureWorkspaceTrial({
+    organizationId: user.organizationId,
+    userId: user.id,
+    email: user.email,
+  });
+}
 
 export async function getSidebarPlan(user: CurrentUser): Promise<PlanUsage> {
   const fallback = emptyOverview(user.fullName.split(" ")[0] ?? user.fullName).plan;
   if (!user.organizationId) return fallback;
+  await attachTrial(user);
   const [credits, subscription] = await Promise.all([
     listCreditBalances(user.organizationId),
     getSubscription(user.organizationId),
@@ -20,6 +31,7 @@ export async function getDashboardOverview(user: CurrentUser): Promise<Dashboard
   const fallback = env.devPreviewData ? getPreviewOverview(firstName) : emptyOverview(firstName);
 
   if (!user.organizationId) return fallback;
+  await attachTrial(user);
 
   const [businesses, campaigns, leads, credits, demos, subscription] = await Promise.all([
     listBusinesses(user.organizationId),

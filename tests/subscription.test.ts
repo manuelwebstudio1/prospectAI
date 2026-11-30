@@ -6,6 +6,7 @@ import {
   evaluateSubscription,
   summarizeCredits,
 } from "@/services/billing/entitlement";
+import { starterTrialBuckets } from "@/services/billing/grant-trial";
 import { classifyLifecycleAction, summarizeLifecycleActions } from "@/services/billing/lifecycle";
 import type { LocalSubscriptionRecord } from "@/services/workspace/types";
 import type { CreditBucketMap } from "@/services/workspace/billing-store";
@@ -38,6 +39,14 @@ describe("trial window", () => {
   it("is seven 24-hour days from the server timestamp", () => {
     const start = new Date("2026-11-20T08:00:00.000Z");
     expect(addDaysIso(start, 7)).toBe("2026-11-27T08:00:00.000Z");
+  });
+
+  it("gives new workspaces Starter credits for the free trial", () => {
+    const buckets = starterTrialBuckets();
+    expect(buckets.discovery.remaining).toBe(250);
+    expect(buckets.research.remaining).toBe(100);
+    expect(buckets.website_generation.remaining).toBe(10);
+    expect(buckets.outreach.remaining).toBe(50);
   });
 });
 

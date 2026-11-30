@@ -22,8 +22,8 @@ export function PlanWidget({ plan }: { plan: PlanUsage }) {
       <p className="mt-1 text-xs text-muted-foreground">
         {plan.isTrial
           ? plan.trialDaysLeft !== null && plan.trialDaysLeft > 0
-            ? `Trial ends in ${plan.trialDaysLeft} day${plan.trialDaysLeft === 1 ? "" : "s"}`
-            : "Free trial"
+            ? `${plan.trialDaysLeft} day${plan.trialDaysLeft === 1 ? "" : "s"} left on your 7-day free trial`
+            : "7-day free trial"
           : plan.renewsOn
             ? `Renews on ${plan.renewsOn}`
             : "Paid period"}

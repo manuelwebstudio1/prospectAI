@@ -1,9 +1,8 @@
-import { isSupabaseConfigured } from "@/lib/env";
-import { mutateLocalWorkspace, readLocalWorkspace } from "@/lib/dev/local-workspace";
 import { getPlan } from "@/config/plans";
 import type { LocalSubscriptionRecord } from "@/services/workspace/types";
 import { getSubscription, listCreditBalances, type CreditBucketMap } from "@/services/workspace/billing-store";
 import { getPlatformSettings } from "@/services/admin/store";
+import { ensureWorkspaceTrial } from "@/services/billing/grant-trial";
 
 export const DEFAULT_TRIAL_DAYS = 7;
 export const USAGE_WARNING_THRESHOLDS = [75, 90, 100] as const;
@@ -156,56 +155,12 @@ export async function resolveTrialDays() {
   return DEFAULT_TRIAL_DAYS;
 }
 
-async function ensureLocalTrial(organizationId: string, email?: string | null) {
-  const claimed = (await readLocalWorkspace()).trialClaims ?? {};
-  const key = (email ?? "local").trim().toLowerCase();
-  const existing = claimed[key];
-  const now = new Date();
-  const days = await resolveTrialDays();
-  await mutateLocalWorkspace((workspace) => {
-    workspace.trialClaims ??= {};
-    if (workspace.subscription) return;
-    if (existing) {
-      workspace.subscription = {
-        organization_id: organizationId,
-        plan_slug: "starter",
-        status: "expired",
-        billing_interval: "monthly",
-        current_period_start: existing.claimedAt,
-        current_period_end: existing.claimedAt,
-        trial_starts_at: existing.claimedAt,
-        trial_ends_at: existing.claimedAt,
-        last_external_ref: null,
-        updated_at: now.toISOString(),
-      };
-      return;
-    }
-    const start = now.toISOString();
-    const end = addDaysIso(now, days);
-    workspace.subscription = {
-      organization_id: organizationId,
-      plan_slug: "starter",
-      status: "trialing",
-      billing_interval: "monthly",
-      current_period_start: start,
-      current_period_end: end,
-      trial_starts_at: start,
-      trial_ends_at: end,
-      last_external_ref: null,
-      updated_at: start,
-    };
-    workspace.trialClaims[key] = {
-      userId: "local",
-      organizationId,
-      claimedAt: start,
-    };
-  });
-}
-
-export async function getEntitlement(organizationId: string, email?: string | null): Promise<Entitlement> {
-  if (!isSupabaseConfigured()) {
-    await ensureLocalTrial(organizationId, email);
-  }
+export async function getEntitlement(
+  organizationId: string,
+  email?: string | null,
+  userId?: string,
+): Promise<Entitlement> {
+  await ensureWorkspaceTrial({ organizationId, email, userId });
   const [subscription, buckets] = await Promise.all([
     getSubscription(organizationId),
     listCreditBalances(organizationId),

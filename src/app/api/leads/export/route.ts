@@ -15,7 +15,7 @@ export async function GET() {
   const user = await getCurrentUser();
   if (!user?.organizationId) return NextResponse.json({ error: "Unauthenticated" }, { status: 401 });
 
-  const entitlement = await getEntitlement(user.organizationId, user.email);
+  const entitlement = await getEntitlement(user.organizationId, user.email, user.id);
   if (!entitlement.allowed) {
     return NextResponse.json({ error: entitlement.reason }, { status: 402 });
   }

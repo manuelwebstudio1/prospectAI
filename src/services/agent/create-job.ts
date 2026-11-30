@@ -100,7 +100,7 @@ export async function createAgentJob(input: {
   }
   const plan = parseInstruction(input.instruction);
   const { getEntitlement } = await import("@/services/billing/entitlement");
-  const entitlement = await getEntitlement(organizationId, input.user.email);
+  const entitlement = await getEntitlement(organizationId, input.user.email, input.user.id);
   if (!entitlement.allowed && plan.mode !== "query") {
     return {
       ok: false,

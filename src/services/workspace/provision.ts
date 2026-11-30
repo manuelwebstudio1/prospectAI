@@ -1,7 +1,6 @@
 import { createSupabaseServerClient, createSupabaseServiceClient } from "@/lib/supabase/server";
 import { slugify } from "@/lib/utils";
-import { addDaysIso, DEFAULT_TRIAL_DAYS, resolveTrialDays } from "@/services/billing/entitlement";
-import { notifyOnce } from "@/services/billing/notifications";
+import { ensureWorkspaceTrial } from "@/services/billing/grant-trial";
 
 export type WorkspaceProvisionInput = {
   userId: string;
@@ -64,6 +63,15 @@ export async function ensureCustomerWorkspace(
       .eq("id", input.userId);
 
     if (profileError) return { error: profileError.message };
+    try {
+      await ensureWorkspaceTrial({
+        organizationId: profile.organization_id,
+        userId: input.userId,
+        email: input.email,
+      });
+    } catch (error) {
+      return { error: error instanceof Error ? error.message : "Could not start the free trial." };
+    }
     return { organizationId: profile.organization_id };
   }
 
@@ -113,79 +121,14 @@ export async function ensureCustomerWorkspace(
     return { error: memberError.message };
   }
 
-  const { data: starter } = await supabase
-    .from("subscription_plans")
-    .select("id, discovery_credits, research_credits, website_generation_credits, outreach_credits")
-    .eq("slug", "starter")
-    .maybeSingle();
-
-  if (starter) {
-    const emailKey = (input.email ?? "").trim().toLowerCase();
-    let grantTrial = true;
-    if (emailKey) {
-      const { data: existingClaim } = await supabase
-        .from("trial_claims")
-        .select("email_normalized")
-        .eq("email_normalized", emailKey)
-        .maybeSingle();
-      if (existingClaim) grantTrial = false;
-    }
-
-    const now = new Date();
-    const trialDays = grantTrial ? await resolveTrialDays().catch(() => DEFAULT_TRIAL_DAYS) : 0;
-    const startIso = now.toISOString();
-    const endIso = grantTrial ? addDaysIso(now, trialDays) : startIso;
-
-    await supabase.from("subscriptions").insert({
-      organization_id: organizationId,
-      plan_id: starter.id,
-      status: grantTrial ? "trialing" : "expired",
-      trial_starts_at: startIso,
-      trial_ends_at: endIso,
-      current_period_start: startIso,
-      current_period_end: endIso,
+  try {
+    await ensureWorkspaceTrial({
+      organizationId,
+      userId: input.userId,
+      email: input.email,
     });
-
-    if (grantTrial && emailKey) {
-      await supabase.from("trial_claims").insert({
-        email_normalized: emailKey,
-        user_id: input.userId,
-        organization_id: organizationId,
-      });
-      await notifyOnce({
-        organizationId,
-        type: "trial_started",
-        dedupeKey: `trial_started:${organizationId}`,
-        email: input.email,
-      });
-    }
-    const remainingOf = (value: number) => (grantTrial ? value : 0);
-    await supabase.from("credit_balances").insert([
-      {
-        organization_id: organizationId,
-        credit_type: "discovery",
-        remaining: remainingOf(starter.discovery_credits),
-        allocated: starter.discovery_credits,
-      },
-      {
-        organization_id: organizationId,
-        credit_type: "research",
-        remaining: remainingOf(starter.research_credits),
-        allocated: starter.research_credits,
-      },
-      {
-        organization_id: organizationId,
-        credit_type: "website_generation",
-        remaining: remainingOf(starter.website_generation_credits),
-        allocated: starter.website_generation_credits,
-      },
-      {
-        organization_id: organizationId,
-        credit_type: "outreach",
-        remaining: remainingOf(starter.outreach_credits),
-        allocated: starter.outreach_credits,
-      },
-    ]);
+  } catch (error) {
+    return { error: error instanceof Error ? error.message : "Could not start the free trial." };
   }
 
   return { organizationId };

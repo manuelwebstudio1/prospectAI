@@ -7,6 +7,7 @@ import { forgotPasswordSchema, loginSchema, registerSchema } from "@/lib/validat
 import { DEV_USER, setDevSession } from "@/lib/auth/dev-session";
 import { applyPlatformRole, isPlatformAdmin } from "@/lib/auth/roles";
 import { ensureCustomerWorkspace } from "@/services/workspace/provision";
+import { ensureWorkspaceTrial } from "@/services/billing/grant-trial";
 
 export type ActionState = { error?: string; success?: string } | null;
 
@@ -28,12 +29,20 @@ export async function loginAction(_prev: ActionState, formData: FormData): Promi
 
   if (!isSupabaseConfigured()) {
     const role = applyPlatformRole("user", parsed.data.email);
-    await setDevSession({
+    const session = {
       ...DEV_USER,
       email: parsed.data.email,
       fullName: parsed.data.email.split("@")[0].replace(/\./g, " "),
       platformRole: role,
-    });
+    };
+    await setDevSession(session);
+    if (session.organizationId) {
+      await ensureWorkspaceTrial({
+        organizationId: session.organizationId,
+        userId: session.id,
+        email: session.email,
+      });
+    }
     redirect(safeOAuthNext(formData.get("next")) ?? (isPlatformAdmin({ platformRole: role }) ? "/admin" : "/dashboard"));
   }
 
@@ -83,13 +92,21 @@ export async function registerAction(_prev: ActionState, formData: FormData): Pr
   }
 
   if (!isSupabaseConfigured()) {
-    await setDevSession({
+    const session = {
       ...DEV_USER,
       email: parsed.data.email,
       fullName: parsed.data.fullName,
       organizationName: parsed.data.companyName?.trim() || `${parsed.data.fullName.split(" ")[0]}'s workspace`,
       onboardingCompleted: true,
-    });
+    };
+    await setDevSession(session);
+    if (session.organizationId) {
+      await ensureWorkspaceTrial({
+        organizationId: session.organizationId,
+        userId: session.id,
+        email: session.email,
+      });
+    }
     redirect("/dashboard");
   }
 
@@ -186,12 +203,20 @@ export async function completeOnboardingAction(
   }
 
   if (!isSupabaseConfigured()) {
-    await setDevSession({
+    const session = {
       ...DEV_USER,
       fullName: payload.fullName,
       organizationName: payload.companyName,
       onboardingCompleted: true,
-    });
+    };
+    await setDevSession(session);
+    if (session.organizationId) {
+      await ensureWorkspaceTrial({
+        organizationId: session.organizationId,
+        userId: session.id,
+        email: session.email,
+      });
+    }
     redirect("/dashboard");
   }
 
