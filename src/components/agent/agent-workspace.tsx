@@ -36,17 +36,7 @@ function jobProgress(tasks: AgentTaskRecord[]) {
   return Math.round(tasks.reduce((sum, item) => sum + item.progress, 0) / tasks.length);
 }
 
-export function AgentWorkspace({
-  placesConfigured,
-  aiConfigured,
-  aiProvider,
-  workerConfigured,
-}: {
-  placesConfigured: boolean;
-  aiConfigured: boolean;
-  aiProvider: string;
-  workerConfigured: boolean;
-}) {
+export function AgentWorkspace() {
   const [instruction, setInstruction] = useState("");
   const [confirmed, setConfirmed] = useState(false);
   const [jobs, setJobs] = useState<JobRow[]>([]);
@@ -165,22 +155,16 @@ export function AgentWorkspace({
 
       <div className="grid gap-3 sm:grid-cols-3">
         <div className="surface-card px-4 py-3 text-sm">
-          <p className="text-muted-foreground">Business discovery</p>
-          <p className="mt-1 font-semibold">{placesConfigured ? "Google Places connected" : "Sample directory only"}</p>
+          <p className="text-muted-foreground">Find businesses</p>
+          <p className="mt-1 font-semibold">Search a city and industry for companies that still need a website</p>
         </div>
         <div className="surface-card px-4 py-3 text-sm">
-          <p className="text-muted-foreground">Copy / research adapter</p>
-          <p className="mt-1 font-semibold">
-            {aiConfigured ? `${aiProvider} HTTP adapter` : "Records-only fallbacks (Grok Bot uses MCP, not an API key)"}
-          </p>
+          <p className="text-muted-foreground">Research and demos</p>
+          <p className="mt-1 font-semibold">Build a profile for each lead and generate an unofficial preview site</p>
         </div>
         <div className="surface-card px-4 py-3 text-sm">
-          <p className="text-muted-foreground">Background worker</p>
-          <p className="mt-1 font-semibold">
-            {workerConfigured
-              ? "Runs daily at 08:00 UTC, and while this page is open"
-              : "Runs while this page is open"}
-          </p>
+          <p className="text-muted-foreground">Outreach drafts</p>
+          <p className="mt-1 font-semibold">Prepare messages for you to review — nothing is sent until you approve</p>
         </div>
       </div>
 
