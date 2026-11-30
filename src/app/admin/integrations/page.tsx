@@ -32,7 +32,9 @@ export default async function AdminIntegrationsPage() {
       </div>
       <GrokBotStatus status={grokBot} />
       <div className="grid gap-3">
-        {Object.entries(status).map(([key, connected]) => (
+        {Object.entries(status)
+          .filter(([key]) => key !== "whatsapp")
+          .map(([key, connected]) => (
           <div key={key} className="surface-card flex items-center justify-between px-5 py-4">
             <p className="font-medium">{labels[key] ?? key}</p>
             <span className={`rounded-full px-2.5 py-1 text-xs font-semibold ${connected ? "bg-emerald-50 text-emerald-700" : "bg-slate-100 text-slate-600"}`}>
