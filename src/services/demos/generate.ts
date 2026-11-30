@@ -1,4 +1,6 @@
 import { runWebsiteGenerator } from "@/agents/website-generator";
+import { INDUSTRY_LAYOUT_FOR_DEMOS } from "@/config/features";
+import { architectureFromIndustry } from "@/services/research/industry-blueprints";
 import { consumeCredit } from "@/services/workspace/repository";
 import type { ResearchRecord } from "@/services/workspace/types";
 import type { DemoWebsiteRecord } from "@/services/demos/types";
@@ -15,8 +17,15 @@ function requireArchitecture(research: ResearchRecord) {
   return research.architecture;
 }
 
-async function generateContent(research: ResearchRecord) {
-  const architecture = requireArchitecture(research);
+function layoutForDemo(research: ResearchRecord, industry?: string | null) {
+  if (INDUSTRY_LAYOUT_FOR_DEMOS) {
+    return architectureFromIndustry(industry ?? research.report.industry ?? research.architecture?.basedOnIndustry);
+  }
+  return requireArchitecture(research);
+}
+
+async function generateContent(research: ResearchRecord, industry?: string | null) {
+  const architecture = layoutForDemo(research, industry);
   return runWebsiteGenerator({
     report: research.report,
     architecture,
@@ -35,7 +44,7 @@ export async function generateDemoWebsite(input: {
   const allowed = await consumeCredit(input.organizationId, "website_generation");
   if (!allowed) throw new Error("Website generation is blocked: the subscription is inactive or credits are exhausted.");
 
-  const generated = await generateContent(input.research);
+  const generated = await generateContent(input.research, input.industry);
   const now = new Date();
   const expires = new Date(now);
   expires.setDate(expires.getDate() + 30);
@@ -48,7 +57,7 @@ export async function generateDemoWebsite(input: {
     research_id: input.research.id,
     lead_id: input.leadId ?? input.existing?.lead_id ?? null,
     demo_id: demoId,
-    template_key: input.existing?.template_key ?? generated.templateKey,
+    template_key: INDUSTRY_LAYOUT_FOR_DEMOS ? generated.templateKey : (input.existing?.template_key ?? generated.templateKey),
     status: "ready",
     preview_path: `/d/${demoId}`,
     palette: generated.palette,

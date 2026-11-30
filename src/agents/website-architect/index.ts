@@ -1,5 +1,6 @@
 import { completeStructured, getAiStatus } from "@/lib/ai/provider";
 import { websiteArchitectureSchema, type ResearchReport, type WebsiteArchitecture } from "@/lib/ai/schemas";
+import { INDUSTRY_LAYOUT_FOR_DEMOS } from "@/config/features";
 import { architectureFromIndustry } from "@/services/research/industry-blueprints";
 
 export type ArchitectResult = {
@@ -24,7 +25,7 @@ export async function runWebsiteArchitect(report: ResearchReport): Promise<Archi
   const blueprint = architectureFromIndustry(report.industry);
 
   const status = getAiStatus();
-  if (!status.configured) {
+  if (INDUSTRY_LAYOUT_FOR_DEMOS || !status.configured) {
     return {
       agent: "website_architect",
       architecture: blueprint,
