@@ -16,7 +16,7 @@ import {
   ScanSearch,
   Megaphone,
 } from "lucide-react";
-import { INTEGRATIONS_ENABLED, OUTREACH_ENABLED, TEAM_ENABLED } from "@/config/features";
+import { ANALYZER_ENABLED, INTEGRATIONS_ENABLED, OUTREACH_ENABLED, TEAM_ENABLED } from "@/config/features";
 
 export type NavItem = {
   href: string;
@@ -41,7 +41,7 @@ export const workspaceNav: NavSection[] = [
       { href: "/dashboard/discovery", label: "Discover Businesses", icon: Search },
       { href: "/dashboard/campaigns", label: "Campaigns", icon: Target },
       { href: "/dashboard/leads", label: "All Leads", icon: Building2 },
-      { href: "/dashboard/analyzer", label: "Website Analyzer", icon: ScanSearch },
+      ...(ANALYZER_ENABLED ? [{ href: "/dashboard/analyzer", label: "Website Analyzer", icon: ScanSearch }] : []),
       { href: "/dashboard/demos", label: "Demo Websites", icon: Globe },
       { href: "/dashboard/builder", label: "AI Website Builder", icon: Sparkles },
       ...(OUTREACH_ENABLED ? [{ href: "/dashboard/outreach", label: "Outreach", icon: Megaphone }] : []),

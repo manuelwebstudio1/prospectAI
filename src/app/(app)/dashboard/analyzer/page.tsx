@@ -1,9 +1,12 @@
 import type { Metadata } from "next";
+import { redirect } from "next/navigation";
+import { ANALYZER_ENABLED } from "@/config/features";
 import { AnalyzerForm } from "./analyzer-form";
 
 export const metadata: Metadata = { title: "Website analyzer" };
 
 export default function AnalyzerPage() {
+  if (!ANALYZER_ENABLED) redirect("/dashboard/discovery");
   return (
     <div className="mx-auto max-w-3xl animate-enter space-y-5">
       <div>

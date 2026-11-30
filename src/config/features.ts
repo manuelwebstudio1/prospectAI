@@ -9,3 +9,6 @@ export const INTEGRATIONS_ENABLED = false;
 
 /** For now, every demo website uses the suggested industry layout instead of an AI-custom structure. */
 export const INDUSTRY_LAYOUT_FOR_DEMOS = true;
+
+/** Customer-facing URL inspector stays in code; the dashboard page is hidden. */
+export const ANALYZER_ENABLED = false;
