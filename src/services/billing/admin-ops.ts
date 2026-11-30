@@ -142,8 +142,9 @@ export async function adminSuspendSubscription(organizationId: string) {
     return;
   }
   const supabase = await billingClient();
+  if (!supabase) throw new Error("Database is not configured.");
   const { error } = await supabase
-    ?.from("subscriptions")
+    .from("subscriptions")
     .update({ status: "paused", updated_at: now })
     .eq("organization_id", organizationId);
   if (error) throw new Error(error.message);
@@ -177,8 +178,9 @@ export async function adminRestoreSubscription(organizationId: string) {
     return;
   }
   const supabase = await billingClient();
+  if (!supabase) throw new Error("Database is not configured.");
   const { data } = await supabase
-    ?.from("subscriptions")
+    .from("subscriptions")
     .select("current_period_end, trial_ends_at, trial_starts_at")
     .eq("organization_id", organizationId)
     .maybeSingle();
@@ -188,7 +190,7 @@ export async function adminRestoreSubscription(organizationId: string) {
     trial_starts_at: data?.trial_starts_at ?? null,
   });
   const { error } = await supabase
-    ?.from("subscriptions")
+    .from("subscriptions")
     .update({ status, updated_at: now.toISOString() })
     .eq("organization_id", organizationId);
   if (error) throw new Error(error.message);
@@ -240,8 +242,9 @@ export async function adminActivateOrExtend(input: {
     externalRef: `admin_${crypto.randomUUID().replace(/-/g, "").slice(0, 16)}`,
   });
   const supabase = await billingClient();
+  if (!supabase) throw new Error("Database is not configured.");
   const { error } = await supabase
-    ?.from("subscriptions")
+    .from("subscriptions")
     .update({
       status: "active",
       current_period_start: now.toISOString(),
