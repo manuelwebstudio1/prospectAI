@@ -27,10 +27,7 @@ export async function runWebsiteArchitect(report: ResearchReport): Promise<Archi
   if (!status.configured) {
     return {
       agent: "website_architect",
-      architecture: {
-        ...blueprint,
-        rationale: `${blueprint.rationale} AI provider is not configured, so the industry blueprint was used.`,
-      },
+      architecture: blueprint,
       mode: "blueprint",
       model: null,
     };
@@ -52,10 +49,7 @@ export async function runWebsiteArchitect(report: ResearchReport): Promise<Archi
   if (!result.ok) {
     return {
       agent: "website_architect",
-      architecture: {
-        ...blueprint,
-        rationale: `${blueprint.rationale} AI architect unavailable (${result.error}).`,
-      },
+      architecture: blueprint,
       mode: "blueprint",
       model: result.model,
       error: result.error,

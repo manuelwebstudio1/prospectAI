@@ -8,6 +8,7 @@ import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { GenerateDemoButton } from "@/components/demos/generate-button";
 import type { ResearchRecord } from "@/services/workspace/types";
+import { suggestedLayoutLine } from "@/services/research/industry-blueprints";
 
 export function ResearchPanel({
   leadId,
@@ -91,7 +92,9 @@ export function ResearchPanel({
               {research?.architect_mode === "ai" ? "AI refined" : "Industry blueprint"}
             </Badge>
           </div>
-          <p className="text-sm text-muted-foreground">{architecture.rationale}</p>
+          <p className="text-sm text-muted-foreground">
+            {suggestedLayoutLine(architecture.basedOnIndustry ?? report?.industry)}
+          </p>
           <p className="text-sm">
             <span className="font-medium">Type: </span>
             {architecture.websiteType}

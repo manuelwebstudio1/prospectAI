@@ -138,14 +138,17 @@ export function blueprintForIndustry(industry: string | null | undefined): Bluep
   return { ...match, key: needle || "unspecified" };
 }
 
+export function suggestedLayoutLine(industry: string | null | undefined): string {
+  const name = industry?.trim();
+  if (!name) return "Suggested demo layout for this business.";
+  return `Suggested demo layout for ${name} businesses.`;
+}
+
 export function architectureFromIndustry(industry: string | null | undefined): WebsiteArchitecture {
   const blueprint = blueprintForIndustry(industry);
   return {
     websiteType: blueprint.websiteType,
-    rationale:
-      industry
-        ? `Recommended structure for the verified industry category “${industry}”. This is a template recommendation, not a claim about unpublished services.`
-        : "Industry is unknown, so a generic professional-services structure is recommended until the user supplies a category.",
+    rationale: suggestedLayoutLine(industry),
     pages: blueprint.pages,
     colourPalette: blueprint.colourPalette,
     designDirection: blueprint.designDirection,

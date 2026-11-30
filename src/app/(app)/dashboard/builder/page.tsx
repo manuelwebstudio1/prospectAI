@@ -7,6 +7,7 @@ import { getCurrentUser } from "@/lib/auth/session";
 import { listDemos, listResearchBriefs } from "@/services/workspace/repository";
 import { getAiStatus } from "@/lib/ai/provider";
 import { GenerateDemoButton } from "@/components/demos/generate-button";
+import { suggestedLayoutLine } from "@/services/research/industry-blueprints";
 
 export const metadata: Metadata = { title: "AI website builder" };
 
@@ -51,7 +52,7 @@ export default async function BuilderPage() {
                 </Badge>
               </div>
               <p className="mt-3 line-clamp-3 text-sm text-muted-foreground">
-                {brief.architecture?.rationale ?? "No rationale stored."}
+                {suggestedLayoutLine(brief.architecture?.basedOnIndustry ?? brief.report?.industry)}
               </p>
               <p className="mt-3 text-xs text-muted-foreground">
                 {(brief.architecture?.pages ?? []).map((page) => page.title).join(" · ") || "No pages yet"}
