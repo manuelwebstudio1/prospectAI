@@ -3,6 +3,9 @@ import { redirect } from "next/navigation";
 import { getCurrentUser } from "@/lib/auth/session";
 import { isSupabaseConfigured } from "@/lib/env";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
+import { getRuntimePlan } from "@/services/admin/store";
+import { getSubscription } from "@/services/workspace/billing-store";
+import type { PlanSlug } from "@/config/plans";
 
 export const metadata: Metadata = { title: "Team" };
 
@@ -10,6 +13,8 @@ export default async function TeamPage() {
   const user = await getCurrentUser();
   if (!user?.organizationId) redirect("/login");
 
+  const subscription = await getSubscription(user.organizationId);
+  const plan = await getRuntimePlan(((subscription?.plan_slug as PlanSlug) || "starter") as PlanSlug);
   const members = isSupabaseConfigured()
     ? await loadMembers(user.organizationId)
     : [
@@ -26,7 +31,8 @@ export default async function TeamPage() {
       <div>
         <h1 className="text-2xl font-bold tracking-tight">Team members</h1>
         <p className="text-sm text-muted-foreground">
-          Seat lists come from organization membership. Invites are not sent unless Supabase Auth is connected.
+          {plan.name} includes up to {plan.maxTeamMembers} seat{plan.maxTeamMembers === 1 ? "" : "s"}. Seat lists come
+          from organization membership.
         </p>
       </div>
       <div className="surface-card divide-y">

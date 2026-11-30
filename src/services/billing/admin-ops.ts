@@ -1,7 +1,7 @@
 import { isSupabaseConfigured } from "@/lib/env";
 import { createSupabaseServiceClient, createSupabaseServerClient } from "@/lib/supabase/server";
 import { mutateLocalWorkspace, readLocalWorkspace } from "@/lib/dev/local-workspace";
-import { getPlan, type PlanSlug } from "@/config/plans";
+import { creditBucketsForPlan, getPlan, type PlanSlug } from "@/config/plans";
 import { addDaysIso } from "@/services/billing/entitlement";
 import { notifyOnce } from "@/services/billing/notifications";
 import { activatePaidPlan, listPayments } from "@/services/workspace/billing-store";
@@ -207,7 +207,7 @@ export async function adminActivateOrExtend(input: {
   const end = addDaysIso(now, days);
   if (!isSupabaseConfigured()) {
     await mutateLocalWorkspace((workspace) => {
-      const credits = getPlan(input.planSlug);
+      const credits = creditBucketsForPlan(getPlan(input.planSlug));
       workspace.subscription = {
         organization_id: input.organizationId,
         plan_slug: input.planSlug,
@@ -220,12 +220,7 @@ export async function adminActivateOrExtend(input: {
         last_external_ref: workspace.subscription?.last_external_ref ?? "admin",
         updated_at: now.toISOString(),
       };
-      workspace.credits = {
-        discovery: { remaining: credits.discoveryCredits, allocated: credits.discoveryCredits },
-        research: { remaining: credits.researchCredits, allocated: credits.researchCredits },
-        website_generation: { remaining: credits.websiteCredits, allocated: credits.websiteCredits },
-        outreach: { remaining: credits.outreachCredits, allocated: credits.outreachCredits },
-      };
+      workspace.credits = credits;
     });
     await notifyOnce({
       organizationId: input.organizationId,

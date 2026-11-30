@@ -3,7 +3,7 @@ import { isSupabaseConfigured } from "@/lib/env";
 import { createSupabaseServerClient, createSupabaseServiceClient } from "@/lib/supabase/server";
 import { mutateLocalWorkspace, readLocalWorkspace } from "@/lib/dev/local-workspace";
 import { applyPlatformRole } from "@/lib/auth/roles";
-import { getPlan, SUBSCRIPTION_PLANS, type PlanSlug, type SubscriptionPlan } from "@/config/plans";
+import { getPlan, planFeaturesFromLimits, SUBSCRIPTION_PLANS, type PlanSlug, type SubscriptionPlan } from "@/config/plans";
 import type {
   ActivityLogRecord,
   AdminUserRecord,
@@ -477,7 +477,7 @@ export async function recordActivity(entry: Omit<ActivityLogRecord, "id" | "crea
 
 function mergePlan(plan: SubscriptionPlan, override?: PlanOverride): SubscriptionPlan {
   if (!override) return plan;
-  return {
+  const merged = {
     ...plan,
     monthlyGhs: override.monthlyGhs ?? plan.monthlyGhs,
     annualGhs: override.annualGhs ?? plan.annualGhs,
@@ -487,4 +487,5 @@ function mergePlan(plan: SubscriptionPlan, override?: PlanOverride): Subscriptio
     outreachCredits: override.outreachCredits ?? plan.outreachCredits,
     maxTeamMembers: override.maxTeamMembers ?? plan.maxTeamMembers,
   };
+  return { ...merged, features: planFeaturesFromLimits(merged) };
 }

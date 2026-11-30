@@ -468,9 +468,20 @@ export async function tickOrganizationJobs(organizationId: string, userId: strin
 
 export async function tickAllJobs() {
   const jobs = await listRunnableAgentJobs({ privileged: true });
+  const { getSubscription } = await import("@/services/workspace/billing-store");
+  const { planQueuePriority } = await import("@/config/plans");
+  const ranked = await Promise.all(
+    jobs.map(async (job) => {
+      const subscription = await getSubscription(job.organization_id);
+      return { job, rank: planQueuePriority(subscription?.plan_slug ?? "starter") };
+    }),
+  );
+  ranked.sort((a, b) => a.rank - b.rank || a.job.created_at.localeCompare(b.job.created_at));
   const results: AgentTickResult[] = [];
-  for (const job of jobs.slice(0, 5)) {
-    results.push(await tickAgentJob(job.organization_id, job.id, job.created_by ?? "worker", { privileged: true }));
+  for (const item of ranked.slice(0, 5)) {
+    results.push(
+      await tickAgentJob(item.job.organization_id, item.job.id, item.job.created_by ?? "worker", { privileged: true }),
+    );
   }
   return results;
 }

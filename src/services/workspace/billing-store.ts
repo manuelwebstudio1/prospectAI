@@ -3,7 +3,8 @@ import { createSupabaseServerClient, createSupabaseServiceClient } from "@/lib/s
 import { mutateLocalWorkspace, readLocalWorkspace } from "@/lib/dev/local-workspace";
 import type { LocalCredits } from "@/lib/dev/local-workspace";
 import type { LocalSubscriptionRecord, PaymentRecord, WebhookEventRecord } from "@/services/workspace/types";
-import { getPlan, type PlanSlug } from "@/config/plans";
+import { creditBucketsForPlan, type PlanSlug } from "@/config/plans";
+import { getRuntimePlan } from "@/services/admin/store";
 
 export type CreditBucketMap = LocalCredits;
 
@@ -11,14 +12,9 @@ function nowIso() {
   return new Date().toISOString();
 }
 
-function creditsFromPlan(slug: PlanSlug): LocalCredits {
-  const plan = getPlan(slug);
-  return {
-    discovery: { remaining: plan.discoveryCredits, allocated: plan.discoveryCredits },
-    research: { remaining: plan.researchCredits, allocated: plan.researchCredits },
-    website_generation: { remaining: plan.websiteCredits, allocated: plan.websiteCredits },
-    outreach: { remaining: plan.outreachCredits, allocated: plan.outreachCredits },
-  };
+async function creditsFromPlan(slug: PlanSlug): Promise<LocalCredits> {
+  const plan = await getRuntimePlan(slug);
+  return creditBucketsForPlan(plan);
 }
 
 async function billingClient() {
@@ -236,7 +232,7 @@ export async function activatePaidPlan(input: {
     last_external_ref: input.externalRef,
     updated_at: nowIso(),
   };
-  const credits = creditsFromPlan(input.planSlug);
+  const credits = await creditsFromPlan(input.planSlug);
 
   if (!isSupabaseConfigured()) {
     await mutateLocalWorkspace((workspace) => {

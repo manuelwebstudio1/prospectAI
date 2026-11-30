@@ -1,8 +1,8 @@
-import { getPlan } from "@/config/plans";
+import { creditBucketsForPlan, getPlan } from "@/config/plans";
 import { isSupabaseConfigured } from "@/lib/env";
 import { mutateLocalWorkspace, readLocalWorkspace } from "@/lib/dev/local-workspace";
 import { createSupabaseServerClient, createSupabaseServiceClient } from "@/lib/supabase/server";
-import { getPlatformSettings } from "@/services/admin/store";
+import { getPlatformSettings, getRuntimePlan } from "@/services/admin/store";
 import { notifyOnce } from "@/services/billing/notifications";
 import type { CreditBucketMap } from "@/services/workspace/billing-store";
 
@@ -23,13 +23,7 @@ async function resolveTrialDays() {
 }
 
 export function starterTrialBuckets(): CreditBucketMap {
-  const plan = getPlan("starter");
-  return {
-    discovery: { remaining: plan.discoveryCredits, allocated: plan.discoveryCredits },
-    research: { remaining: plan.researchCredits, allocated: plan.researchCredits },
-    website_generation: { remaining: plan.websiteCredits, allocated: plan.websiteCredits },
-    outreach: { remaining: plan.outreachCredits, allocated: plan.outreachCredits },
-  };
+  return creditBucketsForPlan(getPlan("starter"));
 }
 
 function zeroedBuckets(allocated: CreditBucketMap): CreditBucketMap {
@@ -160,31 +154,14 @@ export async function ensureWorkspaceTrial(input: {
       ? Promise.resolve({ data: null })
       : supabase
           .from("subscription_plans")
-          .select("id, discovery_credits, research_credits, website_generation_credits, outreach_credits")
+          .select("id")
           .eq("slug", "starter")
           .maybeSingle(),
   ]);
 
-  const catalog = getPlan("starter");
+  const catalog = await getRuntimePlan("starter").catch(() => getPlan("starter"));
   const planId = starter?.id;
-  const buckets: CreditBucketMap = {
-    discovery: {
-      remaining: Number(starter?.discovery_credits ?? catalog.discoveryCredits),
-      allocated: Number(starter?.discovery_credits ?? catalog.discoveryCredits),
-    },
-    research: {
-      remaining: Number(starter?.research_credits ?? catalog.researchCredits),
-      allocated: Number(starter?.research_credits ?? catalog.researchCredits),
-    },
-    website_generation: {
-      remaining: Number(starter?.website_generation_credits ?? catalog.websiteCredits),
-      allocated: Number(starter?.website_generation_credits ?? catalog.websiteCredits),
-    },
-    outreach: {
-      remaining: Number(starter?.outreach_credits ?? catalog.outreachCredits),
-      allocated: Number(starter?.outreach_credits ?? catalog.outreachCredits),
-    },
-  };
+  const buckets: CreditBucketMap = creditBucketsForPlan(catalog);
 
   const alreadyClaimedElsewhere = Boolean(claim && claim.organization_id !== organizationId);
   const eligibleForTrial = !alreadyClaimedElsewhere;
