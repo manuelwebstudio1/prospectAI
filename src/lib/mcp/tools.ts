@@ -407,10 +407,35 @@ async function dispatch(name: string, rawArgs: unknown, user: CurrentUser, organ
   }
 }
 
+function mutatingCreditKind(
+  name: string,
+): "discovery" | "research" | "website_generation" | "outreach" | null {
+  if (name === "discover_businesses" || name === "create_campaign" || name === "resume_campaign" || name === "inspect_website") {
+    return "discovery";
+  }
+  if (name === "research_business") return "research";
+  if (name === "generate_website_demo") return "website_generation";
+  if (name === "prepare_outreach") return "outreach";
+  return null;
+}
+
 export async function executeMcpTool(name: string, rawArgs: unknown, user: CurrentUser): Promise<string> {
   assertToolAllowed(name);
   assertRateLimit(user);
   const organizationId = requireOrganization(user);
+  const restrictedKind = mutatingCreditKind(name);
+  if (restrictedKind) {
+    const { requireActiveSubscription, isSubscriptionExpiredError, SUBSCRIPTION_EXPIRED_CODE } =
+      await import("@/services/billing/entitlement");
+    try {
+      await requireActiveSubscription(organizationId);
+    } catch (error) {
+      if (isSubscriptionExpiredError(error)) {
+        throw new Error(`${error.message} [${SUBSCRIPTION_EXPIRED_CODE}]`);
+      }
+      throw error;
+    }
+  }
   const key = typeof (rawArgs as { idempotencyKey?: unknown } | null)?.idempotencyKey === "string"
     ? (rawArgs as { idempotencyKey: string }).idempotencyKey
     : null;

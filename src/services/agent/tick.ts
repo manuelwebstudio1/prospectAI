@@ -407,6 +407,18 @@ export async function tickAgentJob(organizationId: string, jobId: string, userId
   if (job.status === "completed" || job.status === "failed") return { job, message: `Job already ${job.status}.` };
   if (!lockStale(job)) return { job, message: "Job is already running on another worker." };
 
+  const { getEntitlement } = await import("@/services/billing/entitlement");
+  const entitlement = await getEntitlement(organizationId);
+  if (!entitlement.allowed) {
+    job.status = "paused";
+    job.locked_at = null;
+    job.last_error = entitlement.reason;
+    await saveAgentJob(job, opts);
+    await log(job, null, entitlement.reason, "warn", opts);
+    if (job.campaign_id) await updateCampaignStatus(organizationId, job.campaign_id, "paused");
+    return { job, message: entitlement.reason };
+  }
+
   job.locked_at = nowIso();
   job.status = "running";
   job.started_at = job.started_at ?? nowIso();
@@ -491,6 +503,10 @@ export async function controlAgentJob(
     }
     await saveAgentJob(job);
     return job;
+  }
+  if (action === "resume" || action === "retry") {
+    const { requireActiveSubscription } = await import("@/services/billing/entitlement");
+    await requireActiveSubscription(organizationId);
   }
   if (action === "resume") {
     if (job.status !== "paused" && job.status !== "failed") throw new Error("Only paused or failed jobs can be resumed.");

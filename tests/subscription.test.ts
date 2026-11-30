@@ -4,6 +4,8 @@ import {
   crossedUsageThreshold,
   daysUntil,
   evaluateSubscription,
+  SUBSCRIPTION_EXPIRED_CODE,
+  subscriptionDeniedPayload,
   summarizeCredits,
 } from "@/services/billing/entitlement";
 import { starterTrialBuckets } from "@/services/billing/grant-trial";
@@ -64,8 +66,34 @@ describe("evaluateSubscription", () => {
     const result = evaluateSubscription(trial(), buckets(10), now);
     expect(result.allowed).toBe(false);
     expect(result.expired).toBe(true);
+    expect(result.isTrial).toBe(true);
+    expect(result.status).toBe("expired");
+    expect(result.reason).toMatch(/free trial has ended/i);
     expect(result.creditsUsed).toBe(10);
     expect(result.creditsTotal).toBe(330);
+    expect(subscriptionDeniedPayload(result)).toMatchObject({
+      code: SUBSCRIPTION_EXPIRED_CODE,
+      expired: true,
+      isTrial: true,
+    });
+  });
+
+  it("blocks a paid subscription the moment current_period_end has passed", () => {
+    const now = new Date("2026-12-21T00:00:00.000Z");
+    const result = evaluateSubscription(
+      trial({
+        status: "active",
+        current_period_end: "2026-12-20T00:00:00.000Z",
+        trial_ends_at: "2026-11-27T00:00:00.000Z",
+      }),
+      buckets(4),
+      now,
+    );
+    expect(result.allowed).toBe(false);
+    expect(result.expired).toBe(true);
+    expect(result.isTrial).toBe(false);
+    expect(result.reason).toMatch(/subscription has expired/i);
+    expect(result.creditsUsed).toBe(4);
   });
 
   it("blocks paused subscriptions even before the period ends", () => {

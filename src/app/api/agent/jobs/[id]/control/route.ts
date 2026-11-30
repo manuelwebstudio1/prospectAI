@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { getCurrentUser } from "@/lib/auth/session";
 import { controlAgentJob } from "@/services/agent/tick";
+import { isSubscriptionExpiredError, subscriptionDeniedPayload } from "@/services/billing/entitlement";
 
 export const runtime = "nodejs";
 
@@ -17,6 +18,9 @@ export async function POST(request: Request, context: { params: Promise<{ id: st
     const job = await controlAgentJob(user.organizationId, id, action);
     return NextResponse.json({ job });
   } catch (error) {
+    if (isSubscriptionExpiredError(error)) {
+      return NextResponse.json(subscriptionDeniedPayload(error.entitlement), { status: 402 });
+    }
     return NextResponse.json({ error: error instanceof Error ? error.message : "Control failed." }, { status: 400 });
   }
 }

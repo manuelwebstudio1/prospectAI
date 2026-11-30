@@ -2,7 +2,7 @@ import { NextResponse } from "next/server";
 import { getCurrentUser } from "@/lib/auth/session";
 import { listLeads } from "@/services/workspace/repository";
 import { recordExportOperation } from "@/services/billing/usage";
-import { getEntitlement } from "@/services/billing/entitlement";
+import { getEntitlement, subscriptionDeniedPayload } from "@/services/billing/entitlement";
 
 export const runtime = "nodejs";
 
@@ -17,7 +17,7 @@ export async function GET() {
 
   const entitlement = await getEntitlement(user.organizationId, user.email, user.id);
   if (!entitlement.allowed) {
-    return NextResponse.json({ error: entitlement.reason }, { status: 402 });
+    return NextResponse.json(subscriptionDeniedPayload(entitlement), { status: 402 });
   }
 
   const ok = await recordExportOperation(user.organizationId);

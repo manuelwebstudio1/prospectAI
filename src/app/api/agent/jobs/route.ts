@@ -32,7 +32,7 @@ export async function POST(request: Request) {
         ? 409
         : result.code === "conversation"
           ? 200
-          : result.code === "subscription_required"
+          : result.code === "subscription_required" || result.code === "subscription_expired"
             ? 402
             : 400;
     return NextResponse.json(

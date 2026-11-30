@@ -42,6 +42,20 @@ export type TickResult = {
 export async function tickDiscovery(organizationId: string, campaignId: string): Promise<TickResult> {
   const campaign = await getCampaign(organizationId, campaignId);
   if (!campaign) throw new Error("Campaign not found.");
+  const { getEntitlement } = await import("@/services/billing/entitlement");
+  const entitlement = await getEntitlement(organizationId);
+  if (!entitlement.allowed) {
+    let job = await getLatestJob(campaignId);
+    campaign.status = "paused";
+    campaign.last_error = entitlement.reason;
+    campaign.progress.current_step = entitlement.reason;
+    if (job) {
+      job.status = "queued";
+      job.last_error = entitlement.reason;
+      await saveCampaignAndJob(campaign, job);
+    }
+    return respond(campaign, job, organizationId, entitlement.reason);
+  }
   let job = await getLatestJob(campaignId);
   if (!job) throw new Error("Discovery job not found.");
   job.payload = {

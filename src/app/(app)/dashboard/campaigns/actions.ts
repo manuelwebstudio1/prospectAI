@@ -11,6 +11,7 @@ import {
   updateCampaignStatus,
 } from "@/services/workspace/repository";
 import type { CampaignStatus } from "@/types";
+import { requireActiveSubscription } from "@/services/billing/entitlement";
 
 export type CampaignActionState = { error?: string; success?: string } | null;
 
@@ -56,6 +57,9 @@ async function requireOrg() {
 
 export async function setCampaignStatusAction(campaignId: string, status: CampaignStatus) {
   const user = await requireOrg();
+  if (status === "queued" || status === "running") {
+    await requireActiveSubscription(user.organizationId!);
+  }
   await updateCampaignStatus(
     user.organizationId!,
     campaignId,
@@ -68,6 +72,7 @@ export async function setCampaignStatusAction(campaignId: string, status: Campai
 
 export async function retryCampaignAction(campaignId: string) {
   const user = await requireOrg();
+  await requireActiveSubscription(user.organizationId!);
   await updateCampaignStatus(user.organizationId!, campaignId, "queued", {
     last_error: null,
     completed_at: null,
@@ -77,6 +82,7 @@ export async function retryCampaignAction(campaignId: string) {
 
 export async function duplicateCampaignAction(campaignId: string) {
   const user = await requireOrg();
+  await requireActiveSubscription(user.organizationId!);
   const copy = await duplicateCampaign(user.organizationId!, campaignId, user.id);
   if (copy) redirect(`/dashboard/campaigns/${copy.id}`);
 }

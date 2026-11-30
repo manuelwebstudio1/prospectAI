@@ -7,7 +7,7 @@ import type { CurrentUser } from "@/types";
 
 export type CreateAgentJobResult =
   | { ok: true; job: AgentJobRecord; needsConfirmation?: false }
-  | { ok: false; code: "missing_fields" | "needs_confirmation" | "insufficient_credits" | "subscription_required" | "conversation"; error: string; plan: AgentPlan; answer?: string };
+  | { ok: false; code: "missing_fields" | "needs_confirmation" | "insufficient_credits" | "subscription_required" | "subscription_expired" | "conversation"; error: string; plan: AgentPlan; answer?: string };
 
 function nowIso() {
   return new Date().toISOString();
@@ -104,7 +104,7 @@ export async function createAgentJob(input: {
   if (!entitlement.allowed && plan.mode !== "query") {
     return {
       ok: false,
-      code: "subscription_required",
+      code: entitlement.expired ? "subscription_expired" : "subscription_required",
       error: entitlement.reason,
       plan,
     };

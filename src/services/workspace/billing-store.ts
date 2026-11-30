@@ -177,6 +177,43 @@ export async function getSubscription(organizationId: string): Promise<LocalSubs
   };
 }
 
+export async function persistExpiredSubscription(
+  organizationId: string,
+  subscription: LocalSubscriptionRecord,
+) {
+  const now = new Date();
+  const iso = now.toISOString();
+  const end =
+    subscription.status === "trialing"
+      ? subscription.trial_ends_at ?? subscription.current_period_end
+      : subscription.current_period_end;
+  if (!end || new Date(end).getTime() > now.getTime()) return;
+  if (subscription.status !== "trialing" && subscription.status !== "active") return;
+
+  if (!isSupabaseConfigured()) {
+    await mutateLocalWorkspace((workspace) => {
+      if (!workspace.subscription || workspace.subscription.organization_id !== organizationId) return;
+      if (workspace.subscription.status !== "trialing" && workspace.subscription.status !== "active") return;
+      workspace.subscription.status = "expired";
+      workspace.subscription.updated_at = iso;
+    });
+    return;
+  }
+
+  const supabase = await billingClient();
+  if (!supabase) return;
+  const base = supabase
+    .from("subscriptions")
+    .update({ status: "expired" })
+    .eq("organization_id", organizationId)
+    .in("status", ["trialing", "active"]);
+  if (subscription.status === "trialing") {
+    await base.lte("trial_ends_at", iso);
+  } else {
+    await base.lte("current_period_end", iso);
+  }
+}
+
 export async function activatePaidPlan(input: {
   organizationId: string;
   planSlug: PlanSlug;
@@ -221,6 +258,8 @@ export async function activatePaidPlan(input: {
       billing_interval: input.interval,
       current_period_start: record.current_period_start,
       current_period_end: record.current_period_end,
+      trial_starts_at: record.trial_starts_at,
+      trial_ends_at: record.trial_ends_at,
       moolre_external_ref: input.externalRef,
       cancel_at_period_end: false,
     },

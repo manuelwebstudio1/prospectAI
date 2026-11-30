@@ -19,6 +19,8 @@ export async function createOutreachDraft(input: {
   channel: OutreachChannel;
   senderName: string;
 }): Promise<OutreachMessageRecord> {
+  const { assertCanRunRestricted } = await import("@/services/billing/entitlement");
+  await assertCanRunRestricted(input.organizationId, "outreach");
   const demoUrl = input.demoPath ? `${env.appUrl.replace(/\/$/, "")}${input.demoPath}` : null;
   const generated = await runSalesAssistant({
     senderName: input.senderName,

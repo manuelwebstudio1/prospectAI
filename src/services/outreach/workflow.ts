@@ -65,6 +65,8 @@ export async function sendOutreach(input: {
     all
       .filter((item) => item.lead_id === message.lead_id && item.sent_at)
       .sort((a, b) => (b.sent_at ?? "").localeCompare(a.sent_at ?? ""))[0]?.sent_at ?? null;
+  const { requireActiveSubscription } = await import("@/services/billing/entitlement");
+  await requireActiveSubscription(input.organizationId);
   await assertCanSend({ message, orgSentAt, leadLastSentAt });
 
   if (

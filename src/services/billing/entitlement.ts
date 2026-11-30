@@ -1,6 +1,11 @@
 import { getPlan } from "@/config/plans";
 import type { LocalSubscriptionRecord } from "@/services/workspace/types";
-import { getSubscription, listCreditBalances, type CreditBucketMap } from "@/services/workspace/billing-store";
+import {
+  getSubscription,
+  listCreditBalances,
+  persistExpiredSubscription,
+  type CreditBucketMap,
+} from "@/services/workspace/billing-store";
 import { getPlatformSettings } from "@/services/admin/store";
 import { ensureWorkspaceTrial } from "@/services/billing/grant-trial";
 
@@ -8,6 +13,8 @@ export const DEFAULT_TRIAL_DAYS = 7;
 export const USAGE_WARNING_THRESHOLDS = [75, 90, 100] as const;
 
 const USABLE_STATUSES = new Set(["trialing", "active"]);
+
+export const SUBSCRIPTION_EXPIRED_CODE = "subscription_expired" as const;
 
 export type CreditKind = "discovery" | "research" | "website_generation" | "outreach" | "export";
 
@@ -28,6 +35,30 @@ export type Entitlement = {
   creditsRemaining: number;
   usagePercent: number;
 };
+
+export class SubscriptionExpiredError extends Error {
+  readonly code = SUBSCRIPTION_EXPIRED_CODE;
+  constructor(
+    message: string,
+    readonly entitlement: Entitlement,
+  ) {
+    super(message);
+    this.name = "SubscriptionExpiredError";
+  }
+}
+
+export function isSubscriptionExpiredError(error: unknown): error is SubscriptionExpiredError {
+  return error instanceof SubscriptionExpiredError;
+}
+
+export function subscriptionDeniedPayload(entitlement: Entitlement) {
+  return {
+    error: entitlement.reason,
+    code: SUBSCRIPTION_EXPIRED_CODE,
+    expired: true as const,
+    isTrial: entitlement.isTrial,
+  };
+}
 
 export function addDaysIso(from: Date, days: number) {
   return new Date(from.getTime() + days * 24 * 60 * 60 * 1000).toISOString();
@@ -109,9 +140,11 @@ export function evaluateSubscription(
   if (!USABLE_STATUSES.has(subscription.status) || expired) {
     return {
       allowed: false,
-      reason: isTrial || expiredByStatus
-        ? "Your free trial or subscription has ended. Choose a plan to continue prospecting."
-        : "This subscription is not active.",
+      reason: isTrial
+        ? "Your free trial has ended. Upgrade to keep prospecting, research, and demo generation."
+        : expiredByStatus || expiredByTime
+          ? "Your subscription has expired. Upgrade to restore prospecting, research, and demo generation."
+          : "This subscription is not active.",
       status: expiredByTime && USABLE_STATUSES.has(subscription.status) ? "expired" : subscription.status,
       planSlug: catalog.slug,
       planName: isTrial ? `${catalog.name} trial` : catalog.name,
@@ -165,17 +198,30 @@ export async function getEntitlement(
     getSubscription(organizationId),
     listCreditBalances(organizationId),
   ]);
-  return evaluateSubscription(subscription, buckets);
+  const entitlement = evaluateSubscription(subscription, buckets);
+  if (
+    entitlement.expired &&
+    subscription &&
+    (subscription.status === "trialing" || subscription.status === "active")
+  ) {
+    void persistExpiredSubscription(organizationId, subscription).catch(() => undefined);
+  }
+  return entitlement;
+}
+
+export async function requireActiveSubscription(organizationId: string): Promise<Entitlement> {
+  const entitlement = await getEntitlement(organizationId);
+  if (!entitlement.allowed) {
+    throw new SubscriptionExpiredError(entitlement.reason, entitlement);
+  }
+  return entitlement;
 }
 
 export async function assertCanRunRestricted(
   organizationId: string,
   kind: CreditKind,
 ): Promise<Entitlement> {
-  const entitlement = await getEntitlement(organizationId);
-  if (!entitlement.allowed) {
-    throw new Error(entitlement.reason);
-  }
+  const entitlement = await requireActiveSubscription(organizationId);
   if (kind !== "export" && entitlement.usagePercent >= 100 && entitlement.creditsTotal > 0) {
     throw new Error("Monthly usage is at 100%. Upgrade or wait for the next billing period.");
   }
