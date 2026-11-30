@@ -18,15 +18,15 @@ export default async function DemosPage() {
   return (
     <div className="space-y-5 animate-enter">
       <div>
-        <h1 className="text-2xl font-bold tracking-tight">Unofficial demo websites</h1>
+        <h1 className="text-2xl font-bold tracking-tight">Demo websites</h1>
         <p className="mt-1 text-sm text-muted-foreground">
-          Every preview is a ProspectAI demonstration, not an official client site. Public links expire after 30 days.
+          Preview sites you can show a prospect. Public links expire after 30 days.
         </p>
       </div>
       {demos.length === 0 ? (
         <div className="surface-card px-6 py-16 text-center">
           <p className="text-sm text-muted-foreground">
-            No demos yet. Compile research on a lead, then generate an unofficial preview from the architect brief.
+            No demos yet. Research a lead, then generate a demo website.
           </p>
           <Button asChild className="mt-4">
             <Link href="/dashboard/builder">Open architect briefs</Link>

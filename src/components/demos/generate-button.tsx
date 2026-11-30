@@ -7,7 +7,7 @@ import { Button } from "@/components/ui/button";
 export function GenerateDemoButton({
   leadId,
   researchId,
-  label = "Generate unofficial demo",
+  label = "Generate demo",
 }: {
   leadId?: string | null;
   researchId?: string | null;

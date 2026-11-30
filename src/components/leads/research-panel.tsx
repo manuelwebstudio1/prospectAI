@@ -13,7 +13,6 @@ import { suggestedLayoutLine } from "@/services/research/industry-blueprints";
 export function ResearchPanel({
   leadId,
   research,
-  aiConfigured,
 }: {
   leadId: string;
   research: ResearchRecord | null;
@@ -27,26 +26,24 @@ export function ResearchPanel({
     <div className="space-y-5">
       <form action={action} className="surface-card space-y-4 p-5">
         <div>
-          <h2 className="font-semibold">AI research & website brief</h2>
+          <h2 className="font-semibold">Research & website brief</h2>
           <p className="mt-1 text-sm text-muted-foreground">
-            {aiConfigured
-              ? "The researcher and architect will use the configured model. They are instructed not to invent facts."
-              : "No AI key is configured. ProspectAI will compile a report from discovered records only and apply an industry blueprint. Nothing is invented."}
+            Build a profile from what we know about this business, then generate a demo website.
           </p>
         </div>
         <input type="hidden" name="leadId" value={leadId} />
         <div className="space-y-2">
-          <Label htmlFor="userNotes">Additional verified notes (optional)</Label>
+          <Label htmlFor="userNotes">Extra notes (optional)</Label>
           <Textarea
             id="userNotes"
             name="userNotes"
-            placeholder="Only add facts you have verified. Invented services or testimonials are not allowed."
+            placeholder="Add anything you have confirmed about this business."
           />
         </div>
         {state?.error ? <p className="text-sm text-red-600">{state.error}</p> : null}
         {state?.success ? <p className="text-sm text-emerald-700">{state.success}</p> : null}
         <Button type="submit" disabled={pending}>
-          {pending ? "Researching…" : aiConfigured ? "Run AI research" : "Compile research from records"}
+          {pending ? "Researching…" : "Run research"}
         </Button>
       </form>
 
@@ -88,9 +85,7 @@ export function ResearchPanel({
         <article className="surface-card space-y-4 p-5">
           <div className="flex flex-wrap items-center gap-2">
             <h2 className="font-semibold">Website architect brief</h2>
-            <Badge variant={research?.architect_mode === "ai" ? "default" : "secondary"}>
-              {research?.architect_mode === "ai" ? "AI refined" : "Industry blueprint"}
-            </Badge>
+            <Badge variant="secondary">Suggested layout</Badge>
           </div>
           <p className="text-sm text-muted-foreground">
             {suggestedLayoutLine(architecture.basedOnIndustry ?? report?.industry)}
@@ -122,7 +117,7 @@ export function ResearchPanel({
           <List label="Functionality" items={architecture.requiredFunctionality} />
           <div className="border-t pt-4">
             <p className="mb-3 text-sm text-muted-foreground">
-              Generate an unofficial ProspectAI preview. It will never be presented as this business’s official website.
+              Generate a demo website for this business.
             </p>
             <GenerateDemoButton leadId={leadId} researchId={research?.id} />
           </div>
