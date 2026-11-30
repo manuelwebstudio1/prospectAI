@@ -99,6 +99,6 @@ export function integrationStatus() {
     moolre: Boolean(env.moolre?.apiUser && env.moolre?.publicKey && env.moolre?.accountNumber),
     stripe: Boolean(env.stripeSecret),
     trigger: Boolean(env.triggerSecret),
-    workerCron: Boolean(env.cronSecret),
+    workerCron: Boolean(env.cronSecret || process.env.VERCEL),
   };
 }

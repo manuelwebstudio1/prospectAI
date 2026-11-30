@@ -177,7 +177,9 @@ export function AgentWorkspace({
         <div className="surface-card px-4 py-3 text-sm">
           <p className="text-muted-foreground">Background worker</p>
           <p className="mt-1 font-semibold">
-            {workerConfigured ? "Cron worker authorized" : "Runs while this page is open until CRON_SECRET is set"}
+            {workerConfigured
+              ? "Runs daily at 08:00 UTC, and while this page is open"
+              : "Runs while this page is open"}
           </p>
         </div>
       </div>
