@@ -79,7 +79,9 @@ export const env = {
   stripeSecret: read("STRIPE_SECRET_KEY"),
   stripePublic: read("NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY"),
   triggerSecret: read("TRIGGER_SECRET_KEY"),
-  cronSecret: read("CRON_SECRET"),
+  get cronSecret() {
+    return read("CRON_SECRET");
+  },
 };
 
 export function isSupabaseConfigured(): boolean {
