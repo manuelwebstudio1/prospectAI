@@ -26,7 +26,7 @@ export function DemoControls({ demo }: { demo: DemoWebsiteRecord }) {
         <Button type="submit" disabled={pending}>
           {pending ? "Regenerating…" : "Regenerate from research"}
         </Button>
-        <p className="text-xs text-muted-foreground">Uses a website generation credit. Copy stays limited to verified facts.</p>
+        <p className="text-xs text-muted-foreground">This uses one website credit.</p>
       </form>
 
       <form action={updateDemoTemplateAction} className="space-y-2">

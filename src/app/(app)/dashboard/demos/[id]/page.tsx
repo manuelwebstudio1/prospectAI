@@ -6,6 +6,7 @@ import { Button } from "@/components/ui/button";
 import { DemoControls } from "@/components/demos/demo-controls";
 import { getCurrentUser } from "@/lib/auth/session";
 import { getDemo } from "@/services/workspace/repository";
+import { suggestedLayoutLine } from "@/services/research/industry-blueprints";
 
 export const metadata: Metadata = { title: "Demo website" };
 
@@ -21,13 +22,12 @@ export default async function DemoDetailPage({ params }: { params: Promise<{ id:
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
           <h1 className="text-2xl font-bold tracking-tight">{demo.business_name}</h1>
-          <p className="text-sm text-muted-foreground">Unofficial ProspectAI demonstration · {demo.demo_id}</p>
-          <div className="mt-2 flex flex-wrap gap-2">
-            <Badge variant="warning">Unofficial</Badge>
-            {demo.is_sample ? <Badge variant="warning">Sample records</Badge> : null}
-            <Badge variant="secondary">{demo.template_key.replaceAll("_", " ")}</Badge>
-            <Badge variant={demo.content.copyMode === "ai" ? "default" : "muted"}>{demo.content.copyMode} copy</Badge>
-          </div>
+          <p className="text-sm text-muted-foreground">{suggestedLayoutLine(demo.industry)}</p>
+          {demo.is_sample ? (
+            <div className="mt-2">
+              <Badge variant="warning">Sample</Badge>
+            </div>
+          ) : null}
         </div>
         <div className="flex gap-2">
           <Button asChild variant="outline">
@@ -44,7 +44,7 @@ export default async function DemoDetailPage({ params }: { params: Promise<{ id:
       <div className="grid gap-5 xl:grid-cols-[minmax(0,1fr)_320px]">
         <div className="surface-card overflow-hidden p-2">
           <iframe
-            title={`Unofficial demo for ${demo.business_name}`}
+            title={`Demo website for ${demo.business_name}`}
             src={`${demo.preview_path}?v=${encodeURIComponent(demo.updated_at)}`}
             className="h-[720px] w-full rounded-xl border bg-white"
           />

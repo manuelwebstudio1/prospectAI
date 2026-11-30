@@ -39,17 +39,17 @@ export default async function DemosPage() {
               <div className="mb-3 flex items-start justify-between gap-2">
                 <div>
                   <h2 className="font-semibold">{demo.business_name}</h2>
-                  <p className="text-xs text-muted-foreground">{demo.template_key.replaceAll("_", " ")}</p>
+                  <p className="text-xs text-muted-foreground">{demo.industry ?? "Demo website"}</p>
                 </div>
                 <Badge variant={demo.status === "ready" ? "success" : "warning"}>{demo.status}</Badge>
               </div>
               <div className="mb-4 h-24 rounded-xl" style={{ background: `linear-gradient(135deg, ${demo.palette.primary}, ${demo.palette.secondary})` }} />
               <p className="line-clamp-2 text-sm text-muted-foreground">{demo.content.subhead}</p>
-              <div className="mt-3 flex flex-wrap gap-2">
-                {demo.is_sample ? <Badge variant="warning">Sample records</Badge> : null}
-                <Badge variant="muted">Unofficial</Badge>
-                {demo.content.copyMode === "ai" ? <Badge>AI copy</Badge> : <Badge variant="secondary">Deterministic copy</Badge>}
-              </div>
+              {demo.is_sample ? (
+                <div className="mt-3">
+                  <Badge variant="warning">Sample</Badge>
+                </div>
+              ) : null}
               <p className="mt-3 text-xs text-muted-foreground">Expires {demo.expires_at.slice(0, 10)}</p>
               <p className="mt-2 break-all text-[11px] text-muted-foreground">
                 {`${env.appUrl.replace(/\/$/, "")}${demo.preview_path}`}
