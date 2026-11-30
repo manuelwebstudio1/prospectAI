@@ -57,42 +57,27 @@ export default async function BillingPage() {
         </div>
       ) : null}
 
-      <div className="grid gap-4 lg:grid-cols-2">
-        <div className="surface-card p-6">
-          <p className="text-sm text-muted-foreground">Current plan</p>
-          <p className="mt-1 text-2xl font-bold">{plan.planName}</p>
-          <p className="text-sm text-muted-foreground">
-            {formatCurrency(plan.monthlyGhs)} / month
-            {expiresOn ? ` · ${plan.isTrial ? "trial ends" : "renews"} ${expiresOn}` : ""}
-            {plan.status ? ` · ${plan.status}` : ""}
+      <div className="surface-card p-6">
+        <p className="text-sm text-muted-foreground">Current plan</p>
+        <p className="mt-1 text-2xl font-bold">{plan.planName}</p>
+        <p className="text-sm text-muted-foreground">
+          {formatCurrency(plan.monthlyGhs)} / month
+          {expiresOn ? ` · ${plan.isTrial ? "trial ends" : "renews"} ${expiresOn}` : ""}
+          {plan.status ? ` · ${plan.status}` : ""}
+        </p>
+        {plan.isTrial && plan.trialDaysLeft !== null ? (
+          <p className="mt-3 text-sm font-medium">
+            {plan.trialDaysLeft > 0
+              ? `${plan.trialDaysLeft} day${plan.trialDaysLeft === 1 ? "" : "s"} left on your free trial`
+              : "Trial ended"}
           </p>
-          {plan.isTrial && plan.trialDaysLeft !== null ? (
-            <p className="mt-3 text-sm font-medium">
-              {plan.trialDaysLeft > 0
-                ? `${plan.trialDaysLeft} day${plan.trialDaysLeft === 1 ? "" : "s"} left on your free trial`
-                : "Trial ended"}
-            </p>
-          ) : null}
-          <Link
-            href="#plans"
-            className="mt-4 inline-flex h-9 items-center rounded-lg bg-primary px-4 text-sm font-semibold text-primary-foreground"
-          >
-            Upgrade subscription
-          </Link>
-        </div>
-        <div className="surface-card p-6">
-          <p className="text-sm text-muted-foreground">Monthly credits</p>
-          <p className="mt-1 text-2xl font-bold tabular">
-            {plan.creditsRemaining.toLocaleString()} remaining
-          </p>
-          <p className="text-sm text-muted-foreground">
-            {plan.creditsUsed.toLocaleString()} used of {plan.creditsTotal.toLocaleString()} total
-          </p>
-          <div className="mt-4 h-2 overflow-hidden rounded-full bg-muted">
-            <div className="h-full rounded-full bg-primary" style={{ width: `${plan.usagePercent}%` }} />
-          </div>
-          <p className="mt-1 text-right text-xs text-muted-foreground">{plan.usagePercent}% used</p>
-        </div>
+        ) : null}
+        <Link
+          href="#plans"
+          className="mt-4 inline-flex h-9 items-center rounded-lg bg-primary px-4 text-sm font-semibold text-primary-foreground"
+        >
+          Upgrade subscription
+        </Link>
       </div>
 
       <section className="surface-card p-6">
