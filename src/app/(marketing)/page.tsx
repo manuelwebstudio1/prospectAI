@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { Bot, Globe, Search, Sparkles, Target, Zap } from "lucide-react";
 import { CtaLink } from "@/components/marketing/cta-link";
+import { FreeTrialBar } from "@/components/marketing/free-trial-bar";
 import { getRuntimePlans } from "@/services/admin/store";
 import { formatCurrency } from "@/lib/utils";
 
@@ -92,10 +93,12 @@ export default async function LandingPage() {
               Simple, credit-based <em className="italic">pricing</em>
             </h2>
             <p className="mt-4 text-[#6f6a64]">
-              Ghana Cedi pricing, billed through Moolre. Plans are configurable from the admin dashboard.
+              Start with 7 days free. Ghana Cedi pricing is billed through Moolre. Plans can be changed later from the admin dashboard.
             </p>
           </div>
-          <div className="mt-12 grid gap-5 lg:grid-cols-3">
+          <div className="mt-12 space-y-5">
+            <FreeTrialBar />
+            <div className="grid gap-5 lg:grid-cols-3">
             {plans.map((plan) => (
               <article
                 key={plan.slug}
@@ -116,6 +119,7 @@ export default async function LandingPage() {
                 </div>
               </article>
             ))}
+            </div>
           </div>
         </div>
       </section>

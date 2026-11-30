@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { CtaLink } from "@/components/marketing/cta-link";
+import { FreeTrialBar } from "@/components/marketing/free-trial-bar";
 import { PageIntro } from "@/components/marketing/page-intro";
 import { getRuntimePlans } from "@/services/admin/store";
 import { formatCurrency } from "@/lib/utils";
@@ -17,9 +18,11 @@ export default async function PricingPage() {
             Pricing that matches how agencies actually <em className="italic">work</em>
           </>
         }
-        description="Credits are consumed only when work is done. Ghana checkout is processed by Moolre. Plans can be changed later from the admin dashboard."
+        description="Every new workspace includes a 7-day free trial. Credits are consumed only when work is done. Ghana checkout is processed by Moolre."
       />
-      <div className="mt-14 grid gap-5 lg:grid-cols-3">
+      <div className="mt-14 space-y-5">
+        <FreeTrialBar />
+        <div className="grid gap-5 lg:grid-cols-3">
         {plans.map((plan) => (
           <article
             key={plan.slug}
@@ -44,6 +47,7 @@ export default async function PricingPage() {
             </div>
           </article>
         ))}
+        </div>
       </div>
     </section>
   );
