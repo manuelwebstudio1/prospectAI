@@ -5,6 +5,10 @@ export function isMoolreConfigured() {
   return Boolean(env.moolre?.apiUser && env.moolre?.publicKey && env.moolre?.accountNumber);
 }
 
+export function moolreCallbackUrl() {
+  return env.moolre.callbackUrl;
+}
+
 export function moolreStatus() {
   return {
     configured: isMoolreConfigured(),

@@ -32,7 +32,7 @@ export type AgentPlan = {
   includeOutreach: boolean;
   missing: string[];
   estimatedCredits: CreditEstimate;
-  queryKind: "none" | "deployed" | "score" | "status";
+  queryKind: "none" | "deployed" | "score" | "status" | "help";
   querySubject: string | null;
 };
 

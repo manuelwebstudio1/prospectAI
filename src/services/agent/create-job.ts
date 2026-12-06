@@ -7,7 +7,7 @@ import type { CurrentUser } from "@/types";
 import { OUTREACH_ENABLED } from "@/config/features";
 
 export type CreateAgentJobResult =
-  | { ok: true; job: AgentJobRecord; needsConfirmation?: false }
+  | { ok: true; job: AgentJobRecord; tasks: AgentTaskRecord[]; needsConfirmation?: false }
   | { ok: false; code: "missing_fields" | "needs_confirmation" | "insufficient_credits" | "subscription_required" | "subscription_expired" | "conversation"; error: string; plan: AgentPlan; answer?: string };
 
 function nowIso() {
@@ -62,6 +62,9 @@ export function buildTaskList(jobId: string, organizationId: string, plan: Agent
 }
 
 export async function answerWorkspaceQuery(organizationId: string, plan: AgentPlan): Promise<string> {
+  if (plan.queryKind === "help") {
+    return "Tell me a city, an industry, and how many businesses to find. Example: “Find 15 beauty businesses in Accra without websites and generate demos for them.” I can also research your latest leads or generate demos for existing opportunities.";
+  }
   if (plan.queryKind === "deployed") {
     const [deployments, demos] = await Promise.all([listDeployments(organizationId), listDemos(organizationId)]);
     const live = deployments.filter((item) => item.status === "live");
@@ -186,5 +189,5 @@ export async function createAgentJob(input: {
   };
   const tasks = buildTaskList(job.id, organizationId, plan);
   await insertAgentJob(job, tasks, `Queued: ${plan.objective}`);
-  return { ok: true, job };
+  return { ok: true, job, tasks };
 }

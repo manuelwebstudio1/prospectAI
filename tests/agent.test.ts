@@ -69,6 +69,12 @@ describe("parseInstruction", () => {
     expect(plan.estimatedCredits.total).toBe(0);
   });
 
+  it("answers greetings instead of starting a campaign", () => {
+    const plan = parseInstruction("Hello, what can you do?");
+    expect(plan.mode).toBe("query");
+    expect(plan.queryKind).toBe("help");
+  });
+
   it("flags large campaigns for confirmation", () => {
     const plan = parseInstruction(
       "Find 50 real estate businesses in Accra, Ghana, that do not have professional websites. Research each business, generate personalized website demos and prepare outreach messages.",

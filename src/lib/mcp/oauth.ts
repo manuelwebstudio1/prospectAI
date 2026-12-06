@@ -3,9 +3,11 @@ import { isAllowedRedirectUri } from "@/lib/mcp/redirects";
 import { randomToken, sha256Base64Url, sha256Hex, safeEqual } from "@/lib/mcp/crypto";
 import {
   consumeAuthCode,
+  extendTokenExpiry,
   getOAuthClient,
   loadUserForToken,
   logConnectionEvent,
+  lookupMcpToken,
   resolveAccessToken,
   saveAccessToken,
   saveAuthCode,
@@ -14,6 +16,9 @@ import {
 import type { CurrentUser } from "@/types";
 
 export const MCP_SCOPES = "mcp";
+const ACCESS_TTL_MS = 30 * 24 * 60 * 60 * 1000;
+const REFRESH_TTL_MS = 90 * 24 * 60 * 60 * 1000;
+const SLIDE_IF_REMAINING_MS = 7 * 24 * 60 * 60 * 1000;
 
 export function issuerUrl() {
   return env.appUrl.replace(/\/$/, "");
@@ -32,7 +37,7 @@ export function authorizationServerMetadata() {
     registration_endpoint: `${issuer}/oauth/register`,
     scopes_supported: [MCP_SCOPES],
     response_types_supported: ["code"],
-    grant_types_supported: ["authorization_code"],
+    grant_types_supported: ["authorization_code", "refresh_token"],
     code_challenge_methods_supported: ["S256"],
     token_endpoint_auth_methods_supported: ["none", "client_secret_post", "client_secret_basic"],
     client_id_issued_at_supported: true,
@@ -81,7 +86,7 @@ export async function registerClient(body: Record<string, unknown>) {
     client_name: String(body.client_name ?? "Grok Bot custom connector"),
     redirect_uris: redirectUris,
     token_endpoint_auth_method: confidential ? String(body.token_endpoint_auth_method) : "none",
-    grant_types: ["authorization_code"],
+    grant_types: ["authorization_code", "refresh_token"],
     response_types: ["code"],
   };
 }
@@ -129,20 +134,7 @@ function parseBasicClient(header: string | null) {
   }
 }
 
-export async function exchangeAuthorizationCode(request: Request) {
-  const contentType = request.headers.get("content-type") ?? "";
-  const params = contentType.includes("json")
-    ? new URLSearchParams(Object.entries((await request.json()) as Record<string, string>).map(([key, value]) => [key, String(value)]))
-    : new URLSearchParams(await request.text());
-  const basic = parseBasicClient(request.headers.get("authorization"));
-  const clientId = params.get("client_id") ?? basic?.clientId;
-  const clientSecret = params.get("client_secret") ?? basic?.clientSecret ?? null;
-  const code = params.get("code");
-  const redirectUri = params.get("redirect_uri");
-  const verifier = params.get("code_verifier");
-  if (!clientId || !code || !redirectUri || !verifier) {
-    throw new Error("code, client_id, redirect_uri and code_verifier are required.");
-  }
+async function assertClientSecret(clientId: string, clientSecret: string | null) {
   const client = await getOAuthClient(clientId);
   if (client?.client_secret_hash) {
     if (!clientSecret || !safeEqual(client.client_secret_hash, sha256Hex(clientSecret))) {
@@ -153,6 +145,77 @@ export async function exchangeAuthorizationCode(request: Request) {
       throw new Error("Invalid client secret.");
     }
   }
+  return client;
+}
+
+async function issueTokenPair(input: {
+  clientId: string;
+  clientName: string;
+  userId: string;
+  organizationId: string;
+}) {
+  const accessToken = `pa_mcp_${randomToken(32)}`;
+  const refreshToken = `pa_mcp_rt_${randomToken(32)}`;
+  await saveAccessToken({
+    token: accessToken,
+    clientId: input.clientId,
+    userId: input.userId,
+    organizationId: input.organizationId,
+    expiresAt: new Date(Date.now() + ACCESS_TTL_MS).toISOString(),
+  });
+  await saveAccessToken({
+    token: refreshToken,
+    clientId: input.clientId,
+    userId: input.userId,
+    organizationId: input.organizationId,
+    expiresAt: new Date(Date.now() + REFRESH_TTL_MS).toISOString(),
+  });
+  await logConnectionEvent({
+    event_type: "token_issued",
+    client_id: input.clientId,
+    client_name: input.clientName,
+    detail: "OAuth access and refresh tokens issued for the Grok Bot connector.",
+  });
+  return {
+    access_token: accessToken,
+    refresh_token: refreshToken,
+    token_type: "Bearer",
+    expires_in: Math.floor(ACCESS_TTL_MS / 1000),
+    scope: MCP_SCOPES,
+  };
+}
+
+export async function handleTokenRequest(request: Request) {
+  const contentType = request.headers.get("content-type") ?? "";
+  const params = contentType.includes("json")
+    ? new URLSearchParams(Object.entries((await request.json()) as Record<string, string>).map(([key, value]) => [key, String(value)]))
+    : new URLSearchParams(await request.text());
+  const basic = parseBasicClient(request.headers.get("authorization"));
+  const clientId = params.get("client_id") ?? basic?.clientId;
+  const clientSecret = params.get("client_secret") ?? basic?.clientSecret ?? null;
+  const grantType = params.get("grant_type") ?? "authorization_code";
+  if (!clientId) throw new Error("client_id is required.");
+  const client = await assertClientSecret(clientId, clientSecret);
+
+  if (grantType === "refresh_token") {
+    const refreshToken = params.get("refresh_token");
+    if (!refreshToken?.startsWith("pa_mcp_rt_")) throw new Error("Invalid refresh token.");
+    const saved = await lookupMcpToken(refreshToken);
+    if (!saved || saved.client_id !== clientId) throw new Error("Invalid or expired refresh token.");
+    return issueTokenPair({
+      clientId,
+      clientName: client?.client_name ?? "Custom connector",
+      userId: saved.user_id,
+      organizationId: saved.organization_id,
+    });
+  }
+
+  const code = params.get("code");
+  const redirectUri = params.get("redirect_uri");
+  const verifier = params.get("code_verifier");
+  if (!code || !redirectUri || !verifier) {
+    throw new Error("code, client_id, redirect_uri and code_verifier are required.");
+  }
   const saved = await consumeAuthCode(code);
   if (!saved) throw new Error("Invalid or expired authorization code.");
   if (saved.client_id !== clientId || saved.redirect_uri !== redirectUri) {
@@ -160,26 +223,17 @@ export async function exchangeAuthorizationCode(request: Request) {
   }
   if (new Date(saved.expires_at).getTime() < Date.now()) throw new Error("Authorization code expired.");
   if (sha256Base64Url(verifier) !== saved.code_challenge) throw new Error("PKCE verification failed.");
-  const token = `pa_mcp_${randomToken(32)}`;
-  await saveAccessToken({
-    token,
+  return issueTokenPair({
     clientId,
+    clientName: client?.client_name ?? "Custom connector",
     userId: saved.user_id,
     organizationId: saved.organization_id,
-    expiresAt: new Date(Date.now() + 8 * 60 * 60 * 1000).toISOString(),
   });
-  await logConnectionEvent({
-    event_type: "token_issued",
-    client_id: clientId,
-    client_name: client?.client_name ?? "Custom connector",
-    detail: "OAuth access token issued. Complete a tool call in Grok Bot before treating the bot as connected.",
-  });
-  return {
-    access_token: token,
-    token_type: "Bearer",
-    expires_in: 8 * 60 * 60,
-    scope: MCP_SCOPES,
-  };
+}
+
+/** @deprecated use handleTokenRequest */
+export async function exchangeAuthorizationCode(request: Request) {
+  return handleTokenRequest(request);
 }
 
 export async function authenticateMcpRequest(request: Request): Promise<{ user: CurrentUser; clientId: string } | null> {
@@ -189,6 +243,10 @@ export async function authenticateMcpRequest(request: Request): Promise<{ user: 
   if (!token) return null;
   const row = await resolveAccessToken(token);
   if (!row) return null;
+  const remaining = new Date(row.expires_at).getTime() - Date.now();
+  if (remaining > 0 && remaining < SLIDE_IF_REMAINING_MS) {
+    await extendTokenExpiry(row.token_hash, new Date(Date.now() + ACCESS_TTL_MS).toISOString());
+  }
   const user = await loadUserForToken(row.user_id, row.organization_id);
   if (!user?.organizationId) return null;
   return { user, clientId: row.client_id };

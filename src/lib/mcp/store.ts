@@ -215,7 +215,7 @@ export async function saveAccessToken(input: {
   if (error) throw new Error(error.message);
 }
 
-export async function resolveAccessToken(token: string) {
+export async function lookupMcpToken(token: string) {
   const hash = sha256Hex(token);
   if (!isSupabaseConfigured()) {
     const workspace = await readLocalWorkspace();
@@ -236,6 +236,23 @@ export async function resolveAccessToken(token: string) {
     expires_at: String(data.expires_at),
     revoked_at: null,
   };
+}
+
+export async function resolveAccessToken(token: string) {
+  if (token.startsWith("pa_mcp_rt_")) return null;
+  return lookupMcpToken(token);
+}
+
+export async function extendTokenExpiry(tokenHash: string, expiresAt: string) {
+  if (!isSupabaseConfigured()) {
+    await mutateLocalWorkspace((workspace) => {
+      const row = localSlice(workspace).mcpTokens.find((item) => item.token_hash === tokenHash && !item.revoked_at);
+      if (row) row.expires_at = expiresAt;
+    });
+    return;
+  }
+  const supabase = await db();
+  await supabase!.from("mcp_oauth_tokens").update({ expires_at: expiresAt }).eq("token_hash", tokenHash).is("revoked_at", null);
 }
 
 export async function hasActiveMcpToken() {

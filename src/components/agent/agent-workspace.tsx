@@ -10,6 +10,7 @@ import { Progress } from "@/components/ui/progress";
 import type { AgentActivityRecord, AgentJobRecord, AgentTaskRecord } from "@/services/agent/types";
 import type { AgentPlan } from "@/services/agent/types";
 import { OUTREACH_ENABLED } from "@/config/features";
+import { CONFIRMATION_CREDIT_THRESHOLD, parseInstruction } from "@/services/agent/parse-instruction";
 
 const EXAMPLES = [
   "Find 20 construction companies in Kumasi without professional websites and generate demos for them.",
@@ -44,6 +45,7 @@ export function AgentWorkspace() {
   const [activity, setActivity] = useState<AgentActivityRecord[]>([]);
   const [notice, setNotice] = useState<string | null>(null);
   const [pending, setPending] = useState(false);
+  const [awaitingConfirm, setAwaitingConfirm] = useState(false);
 
   const selected = jobs.find((item) => item.job.id === selectedId) ?? jobs[0] ?? null;
   const active = selected && (selected.job.status === "queued" || selected.job.status === "running");
@@ -68,16 +70,22 @@ export function AgentWorkspace() {
   }, [refresh]);
 
   useEffect(() => {
+    setAwaitingConfirm(false);
+  }, [instruction]);
+
+  useEffect(() => {
     if (!active || !selected) return;
     let cancelled = false;
     async function loop() {
       while (!cancelled) {
         try {
-          await fetch("/api/agent/tick", {
+          const tick = await fetch("/api/agent/tick", {
             method: "POST",
             headers: { "Content-Type": "application/json" },
             body: JSON.stringify({ jobId: selected!.job.id }),
           });
+          const payload = (await tick.json().catch(() => null)) as { error?: string } | null;
+          if (!tick.ok && payload?.error && !cancelled) setNotice(payload.error);
           if (!cancelled) await refresh();
         } catch {
           break;
@@ -92,35 +100,67 @@ export function AgentWorkspace() {
   }, [active, selected?.job.id, selected?.job.status, refresh]);
 
   async function submit() {
+    if (liveNeedsConfirm && !confirmed && !awaitingConfirm) {
+      setConfirmed(true);
+      setAwaitingConfirm(true);
+      setNotice(
+        `This run may use up to ${livePlan!.estimatedCredits.total} credits (discovery ${livePlan!.estimatedCredits.discovery}, research ${livePlan!.estimatedCredits.research}, demos ${livePlan!.estimatedCredits.website_generation}). Click Confirm and start to continue.`,
+      );
+      return;
+    }
     setPending(true);
     setNotice(null);
     try {
       const response = await fetch("/api/agent/jobs", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ instruction, confirmed }),
+        body: JSON.stringify({ instruction, confirmed: confirmed || awaitingConfirm }),
       });
-      const json = (await response.json()) as {
+      const json = (await response.json().catch(() => null)) as {
         type?: string;
+        code?: string;
         error?: string;
         answer?: string;
         job?: AgentJobRecord;
+        tasks?: AgentTaskRecord[];
         plan?: AgentPlan;
-      };
+      } | null;
+      if (!json) {
+        setNotice("The agent did not return a response. Refresh the page and try again.");
+        return;
+      }
+      if (json.code === "needs_confirmation") {
+        setConfirmed(true);
+        setAwaitingConfirm(true);
+        setNotice(json.error ?? "This run uses a substantial number of credits. Click Confirm and start to continue.");
+        return;
+      }
       if (json.type === "conversation") {
+        setAwaitingConfirm(false);
         setNotice(json.answer ?? json.error ?? "Done.");
         return;
       }
       if (!response.ok) {
+        setAwaitingConfirm(false);
         setNotice(json.error ?? "Could not start the job.");
         return;
       }
       if (json.job) {
+        setJobs((current) => [{ job: json.job!, tasks: json.tasks ?? [] }, ...current.filter((row) => row.job.id !== json.job!.id)]);
         setSelectedId(json.job.id);
         setInstruction("");
         setConfirmed(false);
+        setAwaitingConfirm(false);
+        setNotice("Started. Watch Active tasks and the activity feed for progress.");
+        await fetch("/api/agent/tick", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ jobId: json.job.id }),
+        });
         await refresh();
       }
+    } catch (error) {
+      setNotice(error instanceof Error ? error.message : "Could not reach the agent.");
     } finally {
       setPending(false);
     }
@@ -135,6 +175,14 @@ export function AgentWorkspace() {
     });
     await refresh();
   }
+
+  const livePlan = useMemo(
+    () => (instruction.trim().length >= 8 ? parseInstruction(instruction) : null),
+    [instruction],
+  );
+  const liveNeedsConfirm = Boolean(
+    livePlan && livePlan.mode !== "query" && livePlan.estimatedCredits.total >= CONFIRMATION_CREDIT_THRESHOLD,
+  );
 
   const counters = selected?.job.counters;
   const currentTask = useMemo(
@@ -190,13 +238,21 @@ export function AgentWorkspace() {
             </button>
           ))}
         </div>
-        <label className="flex items-start gap-2 text-sm text-muted-foreground">
+        {livePlan?.missing.length ? (
+          <p className="text-sm text-amber-800">
+            Add a {livePlan.missing.join(" and ")} so I can start. Example: “Find 15 beauty businesses in Accra without websites.”
+          </p>
+        ) : null}
+        <label className={`flex items-start gap-2 text-sm ${liveNeedsConfirm ? "text-foreground" : "text-muted-foreground"}`}>
           <input type="checkbox" className="mt-1" checked={confirmed} onChange={(event) => setConfirmed(event.target.checked)} />
-          I understand this may use a substantial number of plan credits.
+          I understand this may use a substantial number of plan credits
+          {liveNeedsConfirm ? ` (about ${livePlan?.estimatedCredits.total}).` : "."}
         </label>
-        {notice ? <p className="whitespace-pre-wrap rounded-xl bg-muted/60 px-4 py-3 text-sm">{notice}</p> : null}
+        {notice ? (
+          <p className="whitespace-pre-wrap rounded-xl border border-primary/30 bg-primary/5 px-4 py-3 text-sm">{notice}</p>
+        ) : null}
         <Button onClick={() => void submit()} disabled={pending || instruction.trim().length < 8}>
-          {pending ? "Starting…" : "Start execution"}
+          {pending ? "Starting…" : awaitingConfirm || (liveNeedsConfirm && !confirmed) ? "Confirm and start" : "Start execution"}
         </Button>
       </section>
 

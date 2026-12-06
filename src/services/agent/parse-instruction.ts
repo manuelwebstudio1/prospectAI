@@ -62,6 +62,13 @@ function websiteFilter(text: string): AgentPlan["websiteFilter"] {
 }
 
 function classifyMode(text: string): { mode: AgentMode; queryKind: AgentPlan["queryKind"] } {
+  const trimmed = text.trim();
+  if (
+    /^(hi|hello|hey|thanks|thank you|help)\b/i.test(trimmed) ||
+    /what can you do|how do i (use|start)|what do you do/i.test(trimmed)
+  ) {
+    return { mode: "query", queryKind: "help" };
+  }
   if (/why .*score|explain .*score|opportunity score/i.test(text) && !/\bfind\b|\bdiscover\b|\bgenerate\b/i.test(text)) {
     return { mode: "query", queryKind: "score" };
   }
@@ -69,10 +76,13 @@ function classifyMode(text: string): { mode: AgentMode; queryKind: AgentPlan["qu
     return { mode: "query", queryKind: "deployed" };
   }
   if (
-    /^(show|list|what is|status of)\b/i.test(text.trim()) &&
+    /^(show|list|what is|status of)\b/i.test(trimmed) &&
     !/\bfind\b|\bdiscover\b|\bgenerate\b|\bresearch\b/i.test(text)
   ) {
     return { mode: "query", queryKind: "status" };
+  }
+  if (/\?$/.test(trimmed) && !/\bfind\b|\bdiscover\b|\bgenerate\b|\bresearch\b/i.test(text)) {
+    return { mode: "query", queryKind: "help" };
   }
   if (
     /prepare outreach|draft (outreach|messages|emails)|outreach messages/i.test(text) &&

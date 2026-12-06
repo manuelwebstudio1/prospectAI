@@ -47,6 +47,12 @@ function resolveAppUrl() {
   return (explicit ?? "http://localhost:3000").replace(/\/$/, "");
 }
 
+function resolveMoolreCallbackUrl() {
+  const explicit = read("MOOLRE_CALLBACK_URL");
+  if (explicit) return explicit.replace(/\/$/, "");
+  return `${resolveAppUrl()}/api/moolre/callback`;
+}
+
 export const env = {
   appUrl: resolveAppUrl(),
   appName: read("NEXT_PUBLIC_APP_NAME") ?? "ProspectAI",
@@ -89,6 +95,7 @@ export const env = {
     accountNumber: read("MOOLRE_ACCOUNT_NUMBER"),
     walletSecret: read("MOOLRE_WALLET_SECRET"),
     baseUrl: read("MOOLRE_API_BASE_URL") ?? "https://api.moolre.com",
+    callbackUrl: resolveMoolreCallbackUrl(),
   },
   platformAdminEmails: (read("PLATFORM_ADMIN_EMAILS") ?? "")
     .split(",")

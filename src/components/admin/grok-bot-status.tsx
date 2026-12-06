@@ -8,7 +8,8 @@ export function GrokBotStatus({ status }: { status: Awaited<ReturnType<typeof ge
         <h2 className="font-semibold">Grok Bot connector</h2>
         <p className="mt-1 text-sm text-muted-foreground">
           ProspectAI exposes an MCP server for the Grok Bot desktop app. This is not an xAI API key integration. Verified
-          means Grok Bot completed OAuth and successfully ran a ProspectAI tool. Access tokens expire after 8 hours.
+          means Grok Bot completed OAuth and successfully ran a ProspectAI tool. Sessions stay signed in and refresh
+          automatically.
         </p>
       </div>
 

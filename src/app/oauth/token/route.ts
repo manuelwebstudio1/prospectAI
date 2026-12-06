@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { exchangeAuthorizationCode } from "@/lib/mcp/oauth";
+import { handleTokenRequest } from "@/lib/mcp/oauth";
 import { CORS_HEADERS } from "@/lib/mcp/protocol";
 
 export const runtime = "nodejs";
@@ -11,7 +11,7 @@ export async function OPTIONS() {
 
 export async function POST(request: Request) {
   try {
-    const token = await exchangeAuthorizationCode(request);
+    const token = await handleTokenRequest(request);
     return NextResponse.json(token, { headers: CORS_HEADERS });
   } catch (error) {
     return NextResponse.json(

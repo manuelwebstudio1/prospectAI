@@ -25,26 +25,33 @@ export async function POST(request: Request) {
   const instruction = body?.instruction?.trim();
   if (!instruction) return NextResponse.json({ error: "Instruction is required." }, { status: 400 });
 
-  const result = await createAgentJob({ user, instruction, confirmed: Boolean(body?.confirmed) });
-  if (!result.ok) {
-    const status =
-      result.code === "needs_confirmation"
-        ? 409
-        : result.code === "conversation"
-          ? 200
-          : result.code === "subscription_required" || result.code === "subscription_expired"
-            ? 402
-            : 400;
+  try {
+    const result = await createAgentJob({ user, instruction, confirmed: Boolean(body?.confirmed) });
+    if (!result.ok) {
+      const status =
+        result.code === "needs_confirmation"
+          ? 409
+          : result.code === "conversation"
+            ? 200
+            : result.code === "subscription_required" || result.code === "subscription_expired"
+              ? 402
+              : 400;
+      return NextResponse.json(
+        {
+          type: result.code === "conversation" ? "conversation" : "error",
+          code: result.code,
+          error: result.error,
+          answer: result.answer,
+          plan: result.plan,
+        },
+        { status },
+      );
+    }
+    return NextResponse.json({ type: "job", job: result.job, tasks: result.tasks }, { status: 201 });
+  } catch (error) {
     return NextResponse.json(
-      {
-        type: result.code === "conversation" ? "conversation" : "error",
-        code: result.code,
-        error: result.error,
-        answer: result.answer,
-        plan: result.plan,
-      },
-      { status },
+      { type: "error", error: error instanceof Error ? error.message : "Could not start the agent." },
+      { status: 500 },
     );
   }
-  return NextResponse.json({ type: "job", job: result.job }, { status: 201 });
 }
