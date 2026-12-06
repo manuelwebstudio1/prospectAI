@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useActionState } from "react";
 import { forgotPasswordAction, loginAction, registerAction, type ActionState } from "@/app/(auth)/actions";
+import { PasswordInput } from "@/components/auth/password-input";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -37,7 +38,7 @@ export function LoginForm({ next }: { next?: string }) {
               Forgot password?
             </Link>
           </div>
-          <Input id="password" name="password" type="password" autoComplete="current-password" required />
+          <PasswordInput id="password" name="password" autoComplete="current-password" required />
         </div>
         {state?.error ? <p className="text-sm text-red-600">{state.error}</p> : null}
         <Button type="submit" className="w-full" disabled={pending}>
@@ -78,11 +79,11 @@ export function RegisterForm() {
         </div>
         <div className="space-y-2">
           <Label htmlFor="password">Password</Label>
-          <Input id="password" name="password" type="password" required />
+          <PasswordInput id="password" name="password" autoComplete="new-password" required />
         </div>
         <div className="space-y-2">
           <Label htmlFor="confirmPassword">Confirm password</Label>
-          <Input id="confirmPassword" name="confirmPassword" type="password" required />
+          <PasswordInput id="confirmPassword" name="confirmPassword" autoComplete="new-password" required />
         </div>
         {state?.error ? <p className="text-sm text-red-600">{state.error}</p> : null}
         <Button type="submit" className="w-full" disabled={pending}>
