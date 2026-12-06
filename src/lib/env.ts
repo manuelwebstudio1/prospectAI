@@ -58,7 +58,10 @@ export const env = {
 
   googlePlacesKey: read("GOOGLE_PLACES_API_KEY"),
   resendKey: read("RESEND_API_KEY"),
-  resendFrom: read("RESEND_FROM_EMAIL") ?? "ProspectAI <notification@prospectai.live>",
+  resendFrom:
+    read("EMAIL_FROM") ??
+    read("RESEND_FROM_EMAIL") ??
+    "ProspectAI <notification@prospectai.live>",
   whatsapp: {
     accessToken: read("WHATSAPP_ACCESS_TOKEN"),
     phoneNumberId: read("WHATSAPP_PHONE_NUMBER_ID"),

@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { integrationStatus } from "@/lib/env";
 import { getGrokBotConnectorStatus } from "@/lib/mcp/status";
 import { GrokBotStatus } from "@/components/admin/grok-bot-status";
+import { SendTestEmailButton } from "@/components/admin/send-test-email";
 
 export const metadata: Metadata = { title: "Admin integrations" };
 
@@ -31,6 +32,7 @@ export default async function AdminIntegrationsPage() {
         </p>
       </div>
       <GrokBotStatus status={grokBot} />
+      <SendTestEmailButton configured={status.resend} />
       <div className="grid gap-3">
         {Object.entries(status)
           .filter(([key]) => key !== "whatsapp")
