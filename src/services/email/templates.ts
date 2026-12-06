@@ -43,7 +43,6 @@ export function testEmailTemplate(input: { name: string; appUrl: string }): Emai
     paragraphs: [
       `Hi ${input.name},`,
       "This is a test message from ProspectAI. If you can read this, your domain and API key are sending mail correctly.",
-      "Product emails such as welcome, password reset, and billing notices are not turned on yet.",
     ],
     ctaLabel: "Open ProspectAI",
     ctaHref: input.appUrl,
@@ -127,6 +126,21 @@ export function subscriptionActivatedEmailTemplate(input: {
     ],
     ctaLabel: "Open your dashboard",
     ctaHref: `${input.appUrl}/dashboard`,
+  });
+}
+
+export function trialEndingEmailTemplate(input: { name: string; daysLeft: number; appUrl: string }): EmailContent {
+  const when = input.daysLeft <= 1 ? "tomorrow" : `in ${input.daysLeft} days`;
+  return branded({
+    subject: `Your ProspectAI trial ends ${when}`,
+    preview: "Upgrade to keep discovering businesses and generating demos.",
+    heading: `Your trial ends ${when}`,
+    paragraphs: [
+      `Hi ${input.name},`,
+      "Your 7-day trial is almost over. Choose a plan so discovery, research, and demo websites keep running. Your workspace data is kept either way.",
+    ],
+    ctaLabel: "Choose a plan",
+    ctaHref: `${input.appUrl}/dashboard/billing`,
   });
 }
 

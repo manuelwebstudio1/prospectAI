@@ -6,6 +6,7 @@ import {
   subscriptionActivatedEmailTemplate,
   subscriptionExpiryEmailTemplate,
   testEmailTemplate,
+  trialEndingEmailTemplate,
   trialExpiryEmailTemplate,
   welcomeEmailTemplate,
 } from "@/services/email/templates";
@@ -38,6 +39,9 @@ describe("ProspectAI email templates", () => {
       subscriptionActivatedEmailTemplate({ name: "Ama", planName: "Starter", appUrl: "https://prospectai.live" })
         .subject,
     ).toContain("Starter");
+    expect(trialEndingEmailTemplate({ name: "Ama", daysLeft: 3, appUrl: "https://prospectai.live" }).subject).toMatch(
+      /trial/i,
+    );
     expect(trialExpiryEmailTemplate({ name: "Ama", appUrl: "https://prospectai.live" }).subject).toMatch(/trial/i);
     expect(subscriptionExpiryEmailTemplate({ name: "Ama", appUrl: "https://prospectai.live" }).subject).toMatch(
       /expired/i,

@@ -33,8 +33,7 @@ export function SendTestEmailButton({ configured }: { configured: boolean }) {
         <div>
           <p className="font-medium">Resend test email</p>
           <p className="text-sm text-muted-foreground">
-            Sends one branded test message to your signed-in account. Welcome, reset, and billing emails stay off until
-            this works.
+            Sends one branded test message to your signed-in account.
           </p>
         </div>
         <Button type="button" onClick={() => void send()} disabled={pending || !configured}>

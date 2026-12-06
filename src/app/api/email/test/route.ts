@@ -29,6 +29,6 @@ export async function POST() {
     ok: true,
     id: result.id,
     to: user.email,
-    note: "Check your inbox for the ProspectAI test email. Product emails are not turned on yet.",
+    note: "Check your inbox for the ProspectAI test email.",
   });
 }

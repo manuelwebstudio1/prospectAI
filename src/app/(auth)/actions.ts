@@ -173,10 +173,33 @@ export async function forgotPasswordAction(
     };
   }
 
+  const origin = process.env.NEXT_PUBLIC_APP_URL ?? "http://localhost:3000";
+  const admin = await createSupabaseServiceClient();
+  if (admin) {
+    const { data } = await admin.auth.admin.generateLink({
+      type: "recovery",
+      email: parsed.data.email,
+      options: { redirectTo: `${origin}/login` },
+    });
+    const resetUrl = data?.properties?.action_link;
+    if (resetUrl) {
+      const { data: profile } = await admin
+        .from("profiles")
+        .select("full_name")
+        .eq("email", parsed.data.email)
+        .maybeSingle();
+      const { sendPasswordResetEmail } = await import("@/services/email/send");
+      await sendPasswordResetEmail({
+        to: parsed.data.email,
+        name: profile?.full_name?.trim() || parsed.data.email.split("@")[0] || "there",
+        resetUrl,
+      });
+      return { success: "If an account exists, a reset link is on its way." };
+    }
+  }
+
   const supabase = await createSupabaseServerClient();
   if (!supabase) return { error: "Authentication is not configured." };
-
-  const origin = process.env.NEXT_PUBLIC_APP_URL ?? "http://localhost:3000";
   const { error } = await supabase.auth.resetPasswordForEmail(parsed.data.email, {
     redirectTo: `${origin}/login`,
   });

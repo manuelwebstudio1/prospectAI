@@ -65,9 +65,9 @@ async function remindAndExpire(row: LocalSubscriptionRecord, now = new Date()) {
   let created = 0;
 
   if (action === "trial_3d") {
-    created = (await notifyOnce({ organizationId: orgId, type: "trial_ending_3d", dedupeKey: `trial_ending_3d:${orgId}` })).created;
+    created = (await notifyOnce({ organizationId: orgId, type: "trial_ending_3d", dedupeKey: `trial_ending_3d:${orgId}`, daysLeft: 3 })).created;
   } else if (action === "trial_1d") {
-    created = (await notifyOnce({ organizationId: orgId, type: "trial_ending_1d", dedupeKey: `trial_ending_1d:${orgId}` })).created;
+    created = (await notifyOnce({ organizationId: orgId, type: "trial_ending_1d", dedupeKey: `trial_ending_1d:${orgId}`, daysLeft: 1 })).created;
   } else if (action === "trial_expired") {
     await expireSubscription(orgId);
     created = (await notifyOnce({ organizationId: orgId, type: "trial_expired", dedupeKey: `trial_expired:${orgId}` })).created;

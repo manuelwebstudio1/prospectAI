@@ -1,6 +1,14 @@
-import { env, isSupabaseConfigured } from "@/lib/env";
+import { isSupabaseConfigured } from "@/lib/env";
 import { createSupabaseServiceClient, createSupabaseServerClient } from "@/lib/supabase/server";
 import { mutateLocalWorkspace, readLocalWorkspace } from "@/lib/dev/local-workspace";
+import {
+  sendPaymentConfirmationEmail,
+  sendSubscriptionActivatedEmail,
+  sendSubscriptionExpiryEmail,
+  sendTrialEndingEmail,
+  sendTrialExpiryEmail,
+  sendWelcomeEmail,
+} from "@/services/email/send";
 import type { NotificationRecord } from "@/services/workspace/types";
 
 export type BillingNoticeType =
@@ -72,29 +80,67 @@ async function billingClient() {
   return (await createSupabaseServiceClient()) ?? (await createSupabaseServerClient());
 }
 
-async function workspaceMembers(organizationId: string): Promise<Array<{ id: string; email: string | null }>> {
+async function workspaceMembers(
+  organizationId: string,
+): Promise<Array<{ id: string; email: string | null; fullName: string }>> {
   if (!isSupabaseConfigured()) {
-    return [{ id: "local", email: null }];
+    return [{ id: "local", email: null, fullName: "there" }];
   }
   const supabase = await billingClient();
   const { data } = (await supabase
     ?.from("profiles")
-    .select("id, email")
+    .select("id, email, full_name")
     .eq("organization_id", organizationId)) ?? { data: [] };
-  return (data ?? []).map((row) => ({ id: String(row.id), email: (row.email as string | null) ?? null }));
+  return (data ?? []).map((row) => ({
+    id: String(row.id),
+    email: (row.email as string | null) ?? null,
+    fullName: (row.full_name as string | null)?.trim() || "there",
+  }));
 }
 
-async function sendEmail(to: string, title: string, body: string) {
-  if (!env.resendKey) return;
+async function sendProductEmail(
+  input: {
+    type: BillingNoticeType;
+    planName?: string;
+    amountLabel?: string;
+    daysLeft?: number;
+  },
+  to: string,
+  name: string,
+) {
   try {
-    const { Resend } = await import("resend");
-    const resend = new Resend(env.resendKey);
-    await resend.emails.send({
-      from: env.resendFrom,
-      to,
-      subject: title,
-      text: `${body}\n\nOpen Billing: ${env.appUrl.replace(/\/$/, "")}/dashboard/billing`,
-    });
+    if (input.type === "trial_started") {
+      await sendWelcomeEmail({ to, name });
+      return;
+    }
+    if (input.type === "trial_ending_3d") {
+      await sendTrialEndingEmail({ to, name, daysLeft: input.daysLeft ?? 3 });
+      return;
+    }
+    if (input.type === "trial_ending_1d") {
+      await sendTrialEndingEmail({ to, name, daysLeft: input.daysLeft ?? 1 });
+      return;
+    }
+    if (input.type === "trial_expired") {
+      await sendTrialExpiryEmail({ to, name });
+      return;
+    }
+    if (input.type === "payment_successful") {
+      await sendPaymentConfirmationEmail({
+        to,
+        name,
+        amountLabel: input.amountLabel ?? "your payment",
+        planName: input.planName ?? "ProspectAI",
+      });
+      return;
+    }
+    if (input.type === "subscription_activated") {
+      await sendSubscriptionActivatedEmail({ to, name, planName: input.planName ?? "ProspectAI" });
+      return;
+    }
+    if (input.type === "subscription_expired") {
+      await sendSubscriptionExpiryEmail({ to, name });
+    }
   } catch {
     /* in-app notice still recorded */
   }
@@ -106,6 +152,9 @@ export async function notifyOnce(input: {
   dedupeKey: string;
   email?: string | null;
   extraBody?: string;
+  planName?: string;
+  amountLabel?: string;
+  daysLeft?: number;
 }): Promise<{ created: number }> {
   const copy = COPY[input.type];
   const body = input.extraBody ? `${copy.body} ${input.extraBody}` : copy.body;
@@ -132,7 +181,9 @@ export async function notifyOnce(input: {
       });
       return 1;
     });
-    if (created && input.email) await sendEmail(input.email, copy.title, body);
+    if (created && input.email) {
+      await sendProductEmail(input, input.email, "there");
+    }
     return { created };
   }
 
@@ -153,7 +204,7 @@ export async function notifyOnce(input: {
     if (error?.code === "23505") continue;
     if (error) throw new Error(error.message);
     created += 1;
-    if (member.email) await sendEmail(member.email, copy.title, body);
+    if (member.email) await sendProductEmail(input, member.email, member.fullName);
   }
   return { created };
 }

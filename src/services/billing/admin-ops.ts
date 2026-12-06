@@ -226,6 +226,7 @@ export async function adminActivateOrExtend(input: {
       organizationId: input.organizationId,
       type: "subscription_activated",
       dedupeKey: `subscription_activated:admin:${input.organizationId}:${end}`,
+      planName: getPlan(input.planSlug).name,
     });
     return;
   }
@@ -252,6 +253,7 @@ export async function adminActivateOrExtend(input: {
     organizationId: input.organizationId,
     type: "subscription_activated",
     dedupeKey: `subscription_activated:admin:${input.organizationId}:${end}`,
+    planName: getPlan(input.planSlug).name,
   });
 }
 

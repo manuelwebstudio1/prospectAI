@@ -6,6 +6,7 @@ import {
   subscriptionActivatedEmailTemplate,
   subscriptionExpiryEmailTemplate,
   testEmailTemplate,
+  trialEndingEmailTemplate,
   trialExpiryEmailTemplate,
   welcomeEmailTemplate,
   type EmailContent,
@@ -18,6 +19,7 @@ export type EmailKind =
   | "password_reset"
   | "payment_confirmation"
   | "subscription_activation"
+  | "trial_ending"
   | "trial_expiry"
   | "subscription_expiry";
 
@@ -103,22 +105,18 @@ export async function sendTestEmail(input: { to: string; name: string }) {
   return deliver("test", input.to, testEmailTemplate({ name: input.name, appUrl: env.appUrl }));
 }
 
-/** Ready for later. Not called from signup until sending is confirmed. */
 export async function sendWelcomeEmail(input: { to: string; name: string }) {
   return deliver("welcome", input.to, welcomeEmailTemplate({ name: input.name, appUrl: env.appUrl }));
 }
 
-/** Ready for later. ProspectAI does not send OTP codes from auth yet. */
 export async function sendOtpEmail(input: { to: string; name: string; code: string }) {
   return deliver("otp", input.to, otpEmailTemplate(input));
 }
 
-/** Ready for later. Do not replace Supabase reset mail until this path is tested. */
 export async function sendPasswordResetEmail(input: { to: string; name: string; resetUrl: string }) {
   return deliver("password_reset", input.to, passwordResetEmailTemplate(input));
 }
 
-/** Ready for later. Billing still uses in-app notices until this is switched on. */
 export async function sendPaymentConfirmationEmail(input: {
   to: string;
   name: string;
@@ -132,7 +130,6 @@ export async function sendPaymentConfirmationEmail(input: {
   );
 }
 
-/** Ready for later. Billing still uses in-app notices until this is switched on. */
 export async function sendSubscriptionActivatedEmail(input: { to: string; name: string; planName: string }) {
   return deliver(
     "subscription_activation",
@@ -141,12 +138,18 @@ export async function sendSubscriptionActivatedEmail(input: { to: string; name: 
   );
 }
 
-/** Ready for later. Billing still uses in-app notices until this is switched on. */
+export async function sendTrialEndingEmail(input: { to: string; name: string; daysLeft: number }) {
+  return deliver(
+    "trial_ending",
+    input.to,
+    trialEndingEmailTemplate({ ...input, appUrl: env.appUrl }),
+  );
+}
+
 export async function sendTrialExpiryEmail(input: { to: string; name: string }) {
   return deliver("trial_expiry", input.to, trialExpiryEmailTemplate({ name: input.name, appUrl: env.appUrl }));
 }
 
-/** Ready for later. Billing still uses in-app notices until this is switched on. */
 export async function sendSubscriptionExpiryEmail(input: { to: string; name: string }) {
   return deliver(
     "subscription_expiry",

@@ -1,6 +1,7 @@
 import { env } from "@/lib/env";
 import { amountsMatch, getMoolrePaymentStatus, parseMoolreWebhook } from "@/lib/payments/moolre";
-import type { PlanSlug } from "@/config/plans";
+import { getPlan, type PlanSlug } from "@/config/plans";
+import { formatCurrency } from "@/lib/utils";
 import {
   activatePaidPlan,
   getPaymentByRef,
@@ -50,15 +51,20 @@ export async function fulfillPaidInvoice(
     externalRef: payment.external_ref,
   });
   const { notifyOnce } = await import("@/services/billing/notifications");
+  const planName = getPlan(payment.plan_slug).name;
+  const amountLabel = formatCurrency(payment.amount);
   await notifyOnce({
     organizationId: payment.organization_id,
     type: "payment_successful",
     dedupeKey: `payment_successful:${payment.external_ref}`,
+    planName,
+    amountLabel,
   });
   await notifyOnce({
     organizationId: payment.organization_id,
     type: "subscription_activated",
     dedupeKey: `subscription_activated:${payment.external_ref}`,
+    planName,
   });
   return { ok: true as const, already: false };
 }
