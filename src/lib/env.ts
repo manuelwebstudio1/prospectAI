@@ -5,7 +5,27 @@
 function read(name: string): string | undefined {
   const value = process.env[name];
   if (!value || value.trim().length === 0) return undefined;
-  return value.trim();
+  return unwrapEnv(value);
+}
+
+function unwrapEnv(value: string) {
+  return value.trim().replace(/^['"`]+/, "").replace(/['"`]+$/, "").trim();
+}
+
+const EMAIL_ADDRESS = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+
+function normalizeEmailFrom(raw: string | undefined) {
+  const fallback = "ProspectAI <notification@prospectai.live>";
+  if (!raw) return fallback;
+  const value = unwrapEnv(raw).replaceAll("&lt;", "<").replaceAll("&gt;", ">");
+  const named = value.match(/^(.*?)<\s*([^>]+)\s*>$/);
+  if (named) {
+    const name = unwrapEnv(named[1]).replace(/[<>]/g, "").trim() || "ProspectAI";
+    const email = unwrapEnv(named[2]);
+    if (EMAIL_ADDRESS.test(email)) return `${name} <${email}>`;
+  }
+  if (EMAIL_ADDRESS.test(value)) return `ProspectAI <${value}>`;
+  return fallback;
 }
 
 function isLocalHostUrl(value: string) {
@@ -58,10 +78,7 @@ export const env = {
 
   googlePlacesKey: read("GOOGLE_PLACES_API_KEY"),
   resendKey: read("RESEND_API_KEY"),
-  resendFrom:
-    read("EMAIL_FROM") ??
-    read("RESEND_FROM_EMAIL") ??
-    "ProspectAI <notification@prospectai.live>",
+  resendFrom: normalizeEmailFrom(read("EMAIL_FROM") ?? read("RESEND_FROM_EMAIL")),
   whatsapp: {
     accessToken: read("WHATSAPP_ACCESS_TOKEN"),
     phoneNumberId: read("WHATSAPP_PHONE_NUMBER_ID"),
