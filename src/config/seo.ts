@@ -26,10 +26,6 @@ const PRIVATE_PREFIXES = [
 ];
 
 export function siteOrigin() {
-  const fromEnv = process.env.NEXT_PUBLIC_APP_URL?.replace(/\/$/, "");
-  if (fromEnv && /^https:\/\//i.test(fromEnv) && !/localhost|127\.0\.0\.1|\.vercel\.app/i.test(fromEnv)) {
-    return fromEnv;
-  }
   return CANONICAL_SITE_URL;
 }
 
