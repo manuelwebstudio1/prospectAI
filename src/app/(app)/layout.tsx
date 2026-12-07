@@ -1,5 +1,7 @@
+import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 import { getCurrentUser } from "@/lib/auth/session";
+import { privateRobots } from "@/config/seo";
 import { isPlatformAdmin } from "@/lib/auth/roles";
 import { getSidebarPlan } from "@/services/dashboard/get-overview";
 import { isUserSuspended } from "@/services/admin/store";
@@ -9,6 +11,10 @@ import { AppHeader } from "@/components/layouts/app-header";
 import { SubscriptionGate } from "@/components/billing/subscription-required";
 
 export const dynamic = "force-dynamic";
+export const metadata: Metadata = {
+  robots: privateRobots,
+  referrer: "no-referrer",
+};
 
 export default async function AppLayout({ children }: { children: React.ReactNode }) {
   const user = await getCurrentUser();

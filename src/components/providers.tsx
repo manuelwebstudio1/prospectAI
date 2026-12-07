@@ -1,9 +1,13 @@
 "use client";
 
+import dynamic from "next/dynamic";
 import { ThemeProvider } from "next-themes";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { Toaster } from "@/components/ui/sonner";
-import { GrokBot } from "@/components/chat/grok-bot";
+
+const GrokBot = dynamic(() => import("@/components/chat/grok-bot").then((mod) => mod.GrokBot), {
+  ssr: false,
+});
 
 export function AppProviders({ children }: { children: React.ReactNode }) {
   return (

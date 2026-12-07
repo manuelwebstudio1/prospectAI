@@ -4,6 +4,8 @@ function BloomMark({ className }: { className?: string }) {
   return (
     <svg
       viewBox="0 0 32 32"
+      width={24}
+      height={24}
       className={cn("h-6 w-6 text-[#e85a2a]", className)}
       aria-hidden
     >

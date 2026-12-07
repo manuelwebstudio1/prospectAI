@@ -1,21 +1,31 @@
-"use client";
-
-import { useActionState } from "react";
-import { submitContactAction, type ContactState } from "./actions";
+import type { Metadata } from "next";
+import Link from "next/link";
 import { PageIntro } from "@/components/marketing/page-intro";
-import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
-import { Textarea } from "@/components/ui/textarea";
+import { ContactForm } from "@/components/marketing/contact-form";
+import { JsonLd } from "@/components/seo/json-ld";
+import { siteConfig } from "@/config/site";
+import { pageMetadata } from "@/config/seo";
+import { breadcrumbSchema } from "@/lib/seo/schema";
+
+export const metadata: Metadata = pageMetadata({
+  title: "Contact ProspectAI",
+  description:
+    "Contact ProspectAI for product questions, partnerships, or support. Email hello@prospectai.com or send a message from this page.",
+  path: "/contact",
+});
 
 export default function ContactPage() {
-  const [state, action, pending] = useActionState<ContactState, FormData>(
-    submitContactAction,
-    null,
-  );
-
   return (
     <section className="mx-auto max-w-xl px-4 py-20 sm:px-6">
+      <JsonLd
+        data={{
+          "@context": "https://schema.org",
+          ...breadcrumbSchema([
+            { name: "Home", path: "/" },
+            { name: "Contact", path: "/contact" },
+          ]),
+        }}
+      />
       <PageIntro
         eyebrow="Contact"
         title={
@@ -23,35 +33,25 @@ export default function ContactPage() {
             Let’s start a <em className="italic">project</em>
           </>
         }
-        description="Partnerships, support, or a demo of ProspectAI — send a note."
+        description="Partnerships, support, or a walkthrough of ProspectAI — send a note. You can also email us directly."
       />
-      <form action={action} className="marketing-card mt-12 space-y-4 p-6 sm:p-8">
-        <div className="space-y-2">
-          <Label htmlFor="name">Name</Label>
-          <Input id="name" name="name" required className="bg-white" />
-        </div>
-        <div className="space-y-2">
-          <Label htmlFor="email">Email</Label>
-          <Input id="email" name="email" type="email" required className="bg-white" />
-        </div>
-        <div className="space-y-2">
-          <Label htmlFor="company">Company</Label>
-          <Input id="company" name="company" className="bg-white" />
-        </div>
-        <div className="space-y-2">
-          <Label htmlFor="message">Message</Label>
-          <Textarea id="message" name="message" required className="bg-white" />
-        </div>
-        {state?.error ? <p className="text-sm text-red-600">{state.error}</p> : null}
-        {state?.success ? <p className="text-sm text-emerald-700">{state.success}</p> : null}
-        <Button
-          type="submit"
-          disabled={pending}
-          className="h-12 rounded-full bg-[#171717] px-6 text-white hover:bg-black"
-        >
-          {pending ? "Sending…" : "Send message"}
-        </Button>
-      </form>
+      <p className="mt-6 text-center text-sm text-[#6f6a64]">
+        <a href={`mailto:${siteConfig.supportEmail}`} className="font-medium text-[#1c1917] underline-offset-4 hover:underline">
+          {siteConfig.supportEmail}
+        </a>
+      </p>
+      <ContactForm />
+      <p className="mt-8 text-center text-sm text-[#6f6a64]">
+        New here?{" "}
+        <Link href="/how-it-works" className="font-medium text-[#1c1917] underline-offset-4 hover:underline">
+          See how it works
+        </Link>{" "}
+        or{" "}
+        <Link href="/register" className="font-medium text-[#1c1917] underline-offset-4 hover:underline">
+          create a workspace
+        </Link>
+        .
+      </p>
     </section>
   );
 }

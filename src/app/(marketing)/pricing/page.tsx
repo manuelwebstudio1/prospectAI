@@ -1,16 +1,34 @@
 import type { Metadata } from "next";
+import Link from "next/link";
 import { CtaLink } from "@/components/marketing/cta-link";
 import { FreeTrialBar } from "@/components/marketing/free-trial-bar";
 import { PageIntro } from "@/components/marketing/page-intro";
+import { JsonLd } from "@/components/seo/json-ld";
 import { getRuntimePlans } from "@/services/admin/store";
 import { formatCurrency } from "@/lib/utils";
+import { pageMetadata } from "@/config/seo";
+import { breadcrumbSchema } from "@/lib/seo/schema";
 
-export const metadata: Metadata = { title: "Pricing" };
+export const metadata: Metadata = pageMetadata({
+  title: "Pricing – Ghana Cedi Plans for ProspectAI",
+  description:
+    "ProspectAI plans in Ghana Cedis. Start a 7-day trial, then pay monthly for business discovery, AI research, and website generation credits. Checkout through Moolre.",
+  path: "/pricing",
+});
 
 export default async function PricingPage() {
   const plans = await getRuntimePlans();
   return (
     <section className="mx-auto max-w-6xl px-4 py-20 sm:px-6">
+      <JsonLd
+        data={{
+          "@context": "https://schema.org",
+          ...breadcrumbSchema([
+            { name: "Home", path: "/" },
+            { name: "Pricing", path: "/pricing" },
+          ]),
+        }}
+      />
       <PageIntro
         eyebrow="Pricing"
         title={
@@ -49,6 +67,17 @@ export default async function PricingPage() {
         ))}
         </div>
       </div>
+      <p className="mx-auto mt-10 max-w-2xl text-center text-sm text-[#6f6a64]">
+        Questions about credits or Ghana checkout?{" "}
+        <Link href="/contact" className="font-medium text-[#1c1917] underline-offset-4 hover:underline">
+          Contact us
+        </Link>{" "}
+        or read{" "}
+        <Link href="/how-it-works" className="font-medium text-[#1c1917] underline-offset-4 hover:underline">
+          how campaigns use credits
+        </Link>
+        .
+      </p>
     </section>
   );
 }

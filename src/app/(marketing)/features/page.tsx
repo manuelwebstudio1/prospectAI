@@ -1,7 +1,16 @@
 import type { Metadata } from "next";
+import Link from "next/link";
 import { PageIntro } from "@/components/marketing/page-intro";
+import { JsonLd } from "@/components/seo/json-ld";
+import { pageMetadata } from "@/config/seo";
+import { breadcrumbSchema } from "@/lib/seo/schema";
 
-export const metadata: Metadata = { title: "Features" };
+export const metadata: Metadata = pageMetadata({
+  title: "Features – AI Business Discovery and Website Generation",
+  description:
+    "See how ProspectAI combines business discovery software, website detection, AI research, and AI website generation so developers can find and win clients.",
+  path: "/features",
+});
 
 const groups = [
   {
@@ -35,6 +44,15 @@ const groups = [
 export default function FeaturesPage() {
   return (
     <section className="mx-auto max-w-6xl px-4 py-20 sm:px-6">
+      <JsonLd
+        data={{
+          "@context": "https://schema.org",
+          ...breadcrumbSchema([
+            { name: "Home", path: "/" },
+            { name: "Features", path: "/features" },
+          ]),
+        }}
+      />
       <PageIntro
         eyebrow="Features"
         title={
@@ -42,7 +60,7 @@ export default function FeaturesPage() {
             Everything you need to win website <em className="italic">clients</em>
           </>
         }
-        description="ProspectAI combines discovery, research and demo generation in one workspace. Each capability is designed to be real, not decorative."
+        description="ProspectAI is an AI business discovery platform with website detection, structured research, and unofficial demo websites. Each capability is designed to be real, not decorative."
       />
       <div className="mt-14 grid gap-6 lg:grid-cols-3">
         {groups.map((group) => (
@@ -56,6 +74,21 @@ export default function FeaturesPage() {
           </article>
         ))}
       </div>
+      <p className="mx-auto mt-12 max-w-2xl text-center text-sm leading-6 text-[#6f6a64]">
+        See the full{" "}
+        <Link href="/how-it-works" className="font-medium text-[#1c1917] underline-offset-4 hover:underline">
+          workflow
+        </Link>
+        , compare{" "}
+        <Link href="/pricing" className="font-medium text-[#1c1917] underline-offset-4 hover:underline">
+          Ghana Cedi plans
+        </Link>
+        , or read{" "}
+        <Link href="/blog/how-to-find-businesses-without-websites" className="font-medium text-[#1c1917] underline-offset-4 hover:underline">
+          how to find businesses without websites
+        </Link>
+        .
+      </p>
     </section>
   );
 }
