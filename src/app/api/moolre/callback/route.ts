@@ -1,5 +1,7 @@
 import { NextResponse } from "next/server";
 import { moolreCallbackUrl } from "@/lib/payments/moolre";
+import { MINUTE_MS, rateLimit, rateLimitHeaders } from "@/lib/security/rate-limit";
+import { requestIp } from "@/lib/security/request";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -37,6 +39,13 @@ export async function GET() {
 }
 
 export async function POST(request: Request) {
+  const limited = rateLimit(`moolre-callback:${requestIp(request)}`, 60, MINUTE_MS);
+  if (!limited.ok) {
+    return NextResponse.json(
+      { success: false, message: "Too many callback requests." },
+      { status: 429, headers: rateLimitHeaders(limited) },
+    );
+  }
   try {
     const rawBody = await request.text();
     logCallback(rawBody, request.headers);

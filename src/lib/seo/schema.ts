@@ -11,6 +11,7 @@ export function organizationSchema() {
     email: siteConfig.supportEmail,
     description: siteConfig.description,
     slogan: siteConfig.tagline,
+    logo: `${siteOrigin()}/icon`,
     areaServed: ["GH", "NG", "KE"],
   };
 }

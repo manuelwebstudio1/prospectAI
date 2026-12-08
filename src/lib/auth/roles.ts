@@ -6,9 +6,14 @@ export function emailIsPlatformAdmin(email: string | null | undefined) {
   return env.platformAdminEmails.includes(email.trim().toLowerCase());
 }
 
-export function applyPlatformRole(role: PlatformRole | null | undefined, email: string): PlatformRole {
+export function applyPlatformRole(
+  role: PlatformRole | null | undefined,
+  email: string,
+  options?: { emailVerified?: boolean },
+): PlatformRole {
   const current = role ?? "user";
-  if (emailIsPlatformAdmin(email) && current === "user") return "admin";
+  const verified = options?.emailVerified !== false;
+  if (verified && emailIsPlatformAdmin(email) && current === "user") return "admin";
   return current;
 }
 

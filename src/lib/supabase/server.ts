@@ -1,6 +1,6 @@
 import { createServerClient } from "@supabase/ssr";
 import { cookies } from "next/headers";
-import { env, isSupabaseConfigured } from "@/lib/env";
+import { env, isSupabaseConfigured, secureCookies } from "@/lib/env";
 import { getActor } from "@/lib/auth/actor-context";
 
 export async function createSupabaseServerClient() {
@@ -21,7 +21,11 @@ export async function createSupabaseServerClient() {
       setAll(cookiesToSet) {
         try {
           cookiesToSet.forEach(({ name, value, options }) => {
-            cookieStore.set(name, value, options);
+            cookieStore.set(name, value, {
+              ...options,
+              sameSite: options.sameSite ?? "lax",
+              secure: options.secure ?? secureCookies(),
+            });
           });
         } catch {
           // Called from a Server Component; middleware will refresh the session.

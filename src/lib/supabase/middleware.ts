@@ -1,6 +1,6 @@
 import { createServerClient } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
-import { env, isSupabaseConfigured } from "@/lib/env";
+import { allowDevAuthFallback, env, isSupabaseConfigured, secureCookies } from "@/lib/env";
 
 const PROTECTED_PREFIXES = ["/dashboard", "/onboarding", "/admin"];
 const AUTH_PREFIXES = ["/login", "/register", "/forgot-password"];
@@ -13,7 +13,7 @@ export async function updateSession(request: NextRequest) {
   const isAuthRoute = AUTH_PREFIXES.some((prefix) => pathname.startsWith(prefix));
 
   if (!isSupabaseConfigured()) {
-    const hasDevSession = request.cookies.get("pa_dev_session")?.value;
+    const hasDevSession = allowDevAuthFallback() && Boolean(request.cookies.get("pa_dev_session")?.value);
     if (isProtected && !hasDevSession) {
       const url = request.nextUrl.clone();
       url.pathname = "/login";
@@ -40,7 +40,11 @@ export async function updateSession(request: NextRequest) {
         cookiesToSet.forEach(({ name, value }) => request.cookies.set(name, value));
         supabaseResponse = NextResponse.next({ request });
         cookiesToSet.forEach(({ name, value, options }) =>
-          supabaseResponse.cookies.set(name, value, options),
+          supabaseResponse.cookies.set(name, value, {
+            ...options,
+            sameSite: options.sameSite ?? "lax",
+            secure: options.secure ?? secureCookies(),
+          }),
         );
       },
     },

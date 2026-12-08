@@ -75,11 +75,13 @@ export function pageMetadata(input: {
       siteName: "ProspectAI",
       locale: "en_GH",
       type: "website",
+      images: [{ url: "/opengraph-image", width: 1200, height: 630, alt: "ProspectAI – Find businesses. Build websites. Win clients." }],
     },
     twitter: {
       card: "summary_large_image",
       title: input.title,
       description: input.description,
+      images: ["/opengraph-image"],
     },
   };
 }

@@ -18,6 +18,10 @@ describe("applyPlatformRole", () => {
     expect(applyPlatformRole("user", "OPS@prospectai.com")).toBe("admin");
   });
 
+  it("does not elevate an allowlisted email until it is verified", () => {
+    expect(applyPlatformRole("user", "ops@prospectai.com", { emailVerified: false })).toBe("user");
+  });
+
   it("does not downgrade a database super_admin", () => {
     expect(applyPlatformRole("super_admin", "ops@prospectai.com")).toBe("super_admin");
   });

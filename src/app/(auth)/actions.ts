@@ -1,15 +1,34 @@
 "use server";
 
 import { redirect } from "next/navigation";
-import { isSupabaseConfigured } from "@/lib/env";
+import { allowDevAuthFallback, env, isSupabaseConfigured } from "@/lib/env";
 import { createSupabaseServerClient, createSupabaseServiceClient } from "@/lib/supabase/server";
 import { forgotPasswordSchema, loginSchema, registerSchema } from "@/lib/validation/auth";
 import { DEV_USER, setDevSession } from "@/lib/auth/dev-session";
 import { applyPlatformRole, isPlatformAdmin } from "@/lib/auth/roles";
 import { ensureCustomerWorkspace } from "@/services/workspace/provision";
 import { ensureWorkspaceTrial } from "@/services/billing/grant-trial";
+import { AUTH_WINDOW_MS, HOUR_MS, rateLimit } from "@/lib/security/rate-limit";
+import { clientIp } from "@/lib/security/request";
 
 export type ActionState = { error?: string; success?: string } | null;
+
+const GENERIC_LOGIN = "Invalid email or password.";
+const RESET_NOTICE = "If an account exists, a reset link is on its way.";
+const RATE_LIMIT_NOTICE = "Too many attempts. Wait a few minutes and try again.";
+
+function authOrigin() {
+  return env.appUrl.replace(/\/$/, "");
+}
+
+function publicLoginError(message: string) {
+  const lower = message.toLowerCase();
+  if (lower.includes("confirm") || lower.includes("not verified")) {
+    return "Confirm your email before signing in. Check your inbox for the link.";
+  }
+  if (lower.includes("rate") || lower.includes("too many")) return RATE_LIMIT_NOTICE;
+  return GENERIC_LOGIN;
+}
 
 function safeOAuthNext(raw: unknown) {
   const value = String(raw ?? "");
@@ -18,17 +37,38 @@ function safeOAuthNext(raw: unknown) {
   return value;
 }
 
+async function enforceAuthRateLimit(kind: string, extraKey?: string): Promise<ActionState> {
+  const ip = await clientIp();
+  const ipLimit = rateLimit(`auth:${kind}:ip:${ip}`, kind === "login" ? 8 : 5, kind === "login" ? AUTH_WINDOW_MS : HOUR_MS);
+  if (!ipLimit.ok) return { error: RATE_LIMIT_NOTICE };
+  if (extraKey) {
+    const perAccount = rateLimit(
+      `auth:${kind}:id:${extraKey.toLowerCase()}`,
+      kind === "login" ? 5 : 3,
+      kind === "login" ? AUTH_WINDOW_MS : HOUR_MS,
+    );
+    if (!perAccount.ok) return { error: RATE_LIMIT_NOTICE };
+  }
+  return null;
+}
+
 export async function loginAction(_prev: ActionState, formData: FormData): Promise<ActionState> {
   const parsed = loginSchema.safeParse({
     email: formData.get("email"),
     password: formData.get("password"),
   });
   if (!parsed.success) {
-    return { error: parsed.error.issues[0]?.message ?? "Invalid credentials." };
+    return { error: parsed.error.issues[0]?.message ?? GENERIC_LOGIN };
   }
 
+  const limited = await enforceAuthRateLimit("login", parsed.data.email);
+  if (limited) return limited;
+
   if (!isSupabaseConfigured()) {
-    const role = applyPlatformRole("user", parsed.data.email);
+    if (!allowDevAuthFallback()) {
+      return { error: "Authentication is not configured." };
+    }
+    const role = applyPlatformRole("user", parsed.data.email, { emailVerified: false });
     const session = {
       ...DEV_USER,
       email: parsed.data.email,
@@ -50,19 +90,25 @@ export async function loginAction(_prev: ActionState, formData: FormData): Promi
   if (!supabase) return { error: "Authentication is not configured." };
 
   const { error } = await supabase.auth.signInWithPassword(parsed.data);
-  if (error) return { error: error.message };
+  if (error) return { error: publicLoginError(error.message) };
 
   const {
     data: { user },
   } = await supabase.auth.getUser();
-  if (!user) return { error: "Could not start your session." };
+  if (!user) return { error: GENERIC_LOGIN };
+  if (!user.email_confirmed_at) {
+    await supabase.auth.signOut();
+    return { error: "Confirm your email before signing in. Check your inbox for the link." };
+  }
 
   const { data: profile } = await supabase
     .from("profiles")
     .select("platform_role, email, full_name, onboarding_completed, organization_id")
     .eq("id", user.id)
     .maybeSingle();
-  const role = applyPlatformRole(profile?.platform_role, profile?.email ?? parsed.data.email);
+  const role = applyPlatformRole(profile?.platform_role, profile?.email ?? parsed.data.email, {
+    emailVerified: Boolean(user.email_confirmed_at),
+  });
   const oauthNext = safeOAuthNext(formData.get("next"));
   if (oauthNext) redirect(oauthNext);
   if (isPlatformAdmin({ platformRole: role })) redirect("/admin");
@@ -91,7 +137,13 @@ export async function registerAction(_prev: ActionState, formData: FormData): Pr
     return { error: parsed.error.issues[0]?.message ?? "Check the form and try again." };
   }
 
+  const limited = await enforceAuthRateLimit("register", parsed.data.email);
+  if (limited) return limited;
+
   if (!isSupabaseConfigured()) {
+    if (!allowDevAuthFallback()) {
+      return { error: "Authentication is not configured." };
+    }
     const session = {
       ...DEV_USER,
       email: parsed.data.email,
@@ -113,7 +165,7 @@ export async function registerAction(_prev: ActionState, formData: FormData): Pr
   const supabase = await createSupabaseServerClient();
   if (!supabase) return { error: "Authentication is not configured." };
 
-  const origin = process.env.NEXT_PUBLIC_APP_URL ?? "http://localhost:3000";
+  const origin = authOrigin();
   const { data, error } = await supabase.auth.signUp({
     email: parsed.data.email,
     password: parsed.data.password,
@@ -122,25 +174,21 @@ export async function registerAction(_prev: ActionState, formData: FormData): Pr
         full_name: parsed.data.fullName,
         company_name: parsed.data.companyName ?? "",
       },
-      emailRedirectTo: `${origin}/dashboard`,
+      emailRedirectTo: `${origin}/login`,
     },
   });
-  if (error) return { error: error.message };
+  if (error) {
+    const lower = error.message.toLowerCase();
+    if (lower.includes("already") || lower.includes("registered")) {
+      return { success: "If this email is new, we sent a confirmation link. Otherwise log in." };
+    }
+    return { error: error.message };
+  }
 
   if (!data.session) {
-    const admin = await createSupabaseServiceClient();
-    if (data.user && admin) {
-      await admin.auth.admin.updateUserById(data.user.id, { email_confirm: true });
-    }
-    const signedIn = await supabase.auth.signInWithPassword({
-      email: parsed.data.email,
-      password: parsed.data.password,
-    });
-    if (signedIn.error || !signedIn.data.user) {
-      return {
-        error: "Account created. Confirm your email, then log in to open your workspace.",
-      };
-    }
+    return {
+      success: "Check your email to confirm your account, then log in to open your workspace.",
+    };
   }
 
   const {
@@ -166,46 +214,53 @@ export async function forgotPasswordAction(
   const parsed = forgotPasswordSchema.safeParse({ email: formData.get("email") });
   if (!parsed.success) return { error: parsed.error.issues[0]?.message };
 
+  const limited = await enforceAuthRateLimit("reset", parsed.data.email);
+  if (limited) return limited;
+
   if (!isSupabaseConfigured()) {
     return {
-      success:
-        "Development mode: password reset requires Supabase Auth. Add NEXT_PUBLIC_SUPABASE_URL to enable email recovery.",
+      success: allowDevAuthFallback()
+        ? "Development mode: password reset requires Supabase Auth. Add NEXT_PUBLIC_SUPABASE_URL to enable email recovery."
+        : RESET_NOTICE,
     };
   }
 
-  const origin = process.env.NEXT_PUBLIC_APP_URL ?? "http://localhost:3000";
-  const admin = await createSupabaseServiceClient();
-  if (admin) {
-    const { data } = await admin.auth.admin.generateLink({
-      type: "recovery",
-      email: parsed.data.email,
-      options: { redirectTo: `${origin}/login` },
-    });
-    const resetUrl = data?.properties?.action_link;
-    if (resetUrl) {
-      const { data: profile } = await admin
-        .from("profiles")
-        .select("full_name")
-        .eq("email", parsed.data.email)
-        .maybeSingle();
-      const { sendPasswordResetEmail } = await import("@/services/email/send");
-      await sendPasswordResetEmail({
-        to: parsed.data.email,
-        name: profile?.full_name?.trim() || parsed.data.email.split("@")[0] || "there",
-        resetUrl,
+  const origin = authOrigin();
+  try {
+    const admin = await createSupabaseServiceClient();
+    if (admin) {
+      const { data } = await admin.auth.admin.generateLink({
+        type: "recovery",
+        email: parsed.data.email,
+        options: { redirectTo: `${origin}/login` },
       });
-      return { success: "If an account exists, a reset link is on its way." };
+      const resetUrl = data?.properties?.action_link;
+      if (resetUrl) {
+        const { data: profile } = await admin
+          .from("profiles")
+          .select("full_name")
+          .eq("email", parsed.data.email)
+          .maybeSingle();
+        const { sendPasswordResetEmail } = await import("@/services/email/send");
+        await sendPasswordResetEmail({
+          to: parsed.data.email,
+          name: profile?.full_name?.trim() || parsed.data.email.split("@")[0] || "there",
+          resetUrl,
+        });
+      }
+      return { success: RESET_NOTICE };
     }
+
+    const supabase = await createSupabaseServerClient();
+    if (!supabase) return { success: RESET_NOTICE };
+    await supabase.auth.resetPasswordForEmail(parsed.data.email, {
+      redirectTo: `${origin}/login`,
+    });
+  } catch (error) {
+    console.error("[auth] password reset failed", error instanceof Error ? error.message : "unknown");
   }
 
-  const supabase = await createSupabaseServerClient();
-  if (!supabase) return { error: "Authentication is not configured." };
-  const { error } = await supabase.auth.resetPasswordForEmail(parsed.data.email, {
-    redirectTo: `${origin}/login`,
-  });
-  if (error) return { error: error.message };
-
-  return { success: "If an account exists, a reset link is on its way." };
+  return { success: RESET_NOTICE };
 }
 
 export async function completeOnboardingAction(
@@ -226,6 +281,9 @@ export async function completeOnboardingAction(
   }
 
   if (!isSupabaseConfigured()) {
+    if (!allowDevAuthFallback()) {
+      return { error: "Authentication is not configured." };
+    }
     const session = {
       ...DEV_USER,
       fullName: payload.fullName,

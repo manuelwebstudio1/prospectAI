@@ -2,6 +2,8 @@
 
 import { env } from "@/lib/env";
 import { contactSchema } from "@/lib/validation/auth";
+import { HOUR_MS, rateLimit } from "@/lib/security/rate-limit";
+import { clientIp } from "@/lib/security/request";
 
 export type ContactState = { error?: string; success?: string } | null;
 
@@ -17,6 +19,11 @@ export async function submitContactAction(
   });
   if (!parsed.success) {
     return { error: parsed.error.issues[0]?.message ?? "Check the form and try again." };
+  }
+
+  const limited = rateLimit(`contact:${await clientIp()}:${parsed.data.email.toLowerCase()}`, 5, HOUR_MS);
+  if (!limited.ok) {
+    return { error: "Too many messages. Please wait before sending another." };
   }
 
   if (!env.resendKey) {

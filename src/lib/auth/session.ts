@@ -1,14 +1,14 @@
 import { cache } from "react";
 import { redirect } from "next/navigation";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
-import { isSupabaseConfigured } from "@/lib/env";
+import { allowDevAuthFallback, isSupabaseConfigured } from "@/lib/env";
 import { applyPlatformRole, isPlatformAdmin } from "@/lib/auth/roles";
 import { getDevSession } from "@/lib/auth/dev-session";
 import type { CurrentUser } from "@/types";
 
 export const getCurrentUser = cache(async (): Promise<CurrentUser | null> => {
   if (!isSupabaseConfigured()) {
-    return getDevSession();
+    return allowDevAuthFallback() ? getDevSession() : null;
   }
 
   const supabase = await createSupabaseServerClient();
@@ -46,6 +46,7 @@ export const getCurrentUser = cache(async (): Promise<CurrentUser | null> => {
     platformRole: applyPlatformRole(
       (profile?.platform_role as CurrentUser["platformRole"]) ?? "user",
       profile?.email ?? user.email ?? "",
+      { emailVerified: Boolean(user.email_confirmed_at) },
     ),
     isSample: false,
   };

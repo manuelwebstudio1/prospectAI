@@ -2,18 +2,19 @@ import { z } from "zod";
 import { SUPPORTED_COUNTRIES } from "@/constants";
 
 export const loginSchema = z.object({
-  email: z.string().email("Enter a valid email address."),
-  password: z.string().min(8, "Password must be at least 8 characters."),
+  email: z.string().email("Enter a valid email address.").max(254),
+  password: z.string().min(8, "Password must be at least 8 characters.").max(72),
 });
 
 export const registerSchema = z
   .object({
     fullName: z.string().min(2, "Enter your full name."),
     companyName: z.string().trim().max(80).optional(),
-    email: z.string().email("Enter a valid email address."),
+    email: z.string().email("Enter a valid email address.").max(254),
     password: z
       .string()
       .min(8, "Password must be at least 8 characters.")
+      .max(72, "Password must be at most 72 characters.")
       .regex(/[A-Z]/, "Include at least one uppercase letter.")
       .regex(/[0-9]/, "Include at least one number."),
     confirmPassword: z.string(),
@@ -24,7 +25,7 @@ export const registerSchema = z
   });
 
 export const forgotPasswordSchema = z.object({
-  email: z.string().email("Enter a valid email address."),
+  email: z.string().email("Enter a valid email address.").max(254),
 });
 
 export const onboardingSchema = z.object({

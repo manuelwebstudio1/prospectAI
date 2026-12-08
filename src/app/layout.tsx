@@ -57,12 +57,14 @@ export const metadata: Metadata = {
     title: "ProspectAI – AI Business Discovery & Website Generation Platform",
     description:
       "Discover businesses, generate professional websites, and find new clients with ProspectAI. Your AI-powered platform for business discovery and client acquisition.",
+    images: [{ url: "/opengraph-image", width: 1200, height: 630, alt: siteConfig.tagline }],
   },
   twitter: {
     card: "summary_large_image",
     title: "ProspectAI – AI Business Discovery & Website Generation Platform",
     description:
       "Discover businesses, generate professional websites, and find new clients with ProspectAI.",
+    images: ["/opengraph-image"],
   },
   robots: {
     index: true,

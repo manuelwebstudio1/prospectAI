@@ -115,6 +115,23 @@ export function isSupabaseConfigured(): boolean {
   return Boolean(env.supabase.url && env.supabase.anonKey);
 }
 
+/** True on Vercel (including preview) or NODE_ENV=production. */
+export function isProductionRuntime() {
+  return process.env.NODE_ENV === "production" || Boolean(process.env.VERCEL);
+}
+
+/**
+ * Unsigned local sessions are only for `next dev` without Supabase.
+ * Production and any Vercel deploy must fail closed.
+ */
+export function allowDevAuthFallback() {
+  return process.env.NODE_ENV !== "production" && !process.env.VERCEL && !isSupabaseConfigured();
+}
+
+export function secureCookies() {
+  return isProductionRuntime();
+}
+
 export function integrationStatus() {
   return {
     supabase: isSupabaseConfigured(),
@@ -126,6 +143,6 @@ export function integrationStatus() {
     moolre: Boolean(env.moolre?.apiUser && env.moolre?.publicKey && env.moolre?.accountNumber),
     stripe: Boolean(env.stripeSecret),
     trigger: Boolean(env.triggerSecret),
-    workerCron: Boolean(env.cronSecret || process.env.VERCEL),
+    workerCron: Boolean(env.cronSecret),
   };
 }

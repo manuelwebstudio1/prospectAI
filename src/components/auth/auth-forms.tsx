@@ -86,6 +86,7 @@ export function RegisterForm() {
           <PasswordInput id="confirmPassword" name="confirmPassword" autoComplete="new-password" required />
         </div>
         {state?.error ? <p className="text-sm text-red-600">{state.error}</p> : null}
+        {state?.success ? <p className="text-sm text-emerald-700">{state.success}</p> : null}
         <Button type="submit" className="w-full" disabled={pending}>
           {pending ? "Opening workspace…" : "Create workspace"}
         </Button>

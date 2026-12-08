@@ -1,4 +1,4 @@
-import { env } from "@/lib/env";
+import { env, isProductionRuntime } from "@/lib/env";
 import { safeEqual } from "@/lib/mcp/crypto";
 
 export function isVercelCronRequest(request: Request) {
@@ -6,9 +6,11 @@ export function isVercelCronRequest(request: Request) {
 }
 
 export function cronAuthorized(request: Request) {
-  if (isVercelCronRequest(request)) return true;
   const secret = env.cronSecret;
-  if (!secret) return false;
   const header = request.headers.get("authorization") ?? "";
-  return safeEqual(header, `Bearer ${secret}`);
+  if (secret && safeEqual(header, `Bearer ${secret}`)) return true;
+  // Production always requires CRON_SECRET. The cron header alone is not enough.
+  if (isProductionRuntime()) return false;
+  if (!secret && isVercelCronRequest(request)) return true;
+  return false;
 }
