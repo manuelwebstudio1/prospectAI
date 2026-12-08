@@ -1,6 +1,7 @@
 "use server";
 
 import { redirect } from "next/navigation";
+import { CANONICAL_SITE_URL } from "@/config/seo";
 import { allowDevAuthFallback, env, isSupabaseConfigured } from "@/lib/env";
 import { createSupabaseServerClient, createSupabaseServiceClient } from "@/lib/supabase/server";
 import { forgotPasswordSchema, loginSchema, registerSchema } from "@/lib/validation/auth";
@@ -18,7 +19,44 @@ const RESET_NOTICE = "If an account exists, a reset link is on its way.";
 const RATE_LIMIT_NOTICE = "Too many attempts. Wait a few minutes and try again.";
 
 function authOrigin() {
-  return env.appUrl.replace(/\/$/, "");
+  const url = env.appUrl.replace(/\/$/, "");
+  try {
+    const host = new URL(url).hostname.toLowerCase();
+    if (host === "localhost" || host === "127.0.0.1" || host === "www.prospectai.live") {
+      return CANONICAL_SITE_URL;
+    }
+  } catch {
+    return CANONICAL_SITE_URL;
+  }
+  return url;
+}
+
+function alreadyRegistered(message: string) {
+  const lower = message.toLowerCase();
+  return lower.includes("already") || lower.includes("registered") || lower.includes("exists");
+}
+
+function confirmUrlFromLink(
+  origin: string,
+  properties?: { hashed_token?: string; verification_type?: string; action_link?: string } | null,
+) {
+  const hashedToken = properties?.hashed_token;
+  const verificationType = properties?.verification_type || "signup";
+  if (hashedToken) {
+    return `${origin}/auth/confirm?token_hash=${encodeURIComponent(hashedToken)}&type=${encodeURIComponent(verificationType)}`;
+  }
+  return properties?.action_link ?? null;
+}
+
+async function findAuthUserByEmail(admin: NonNullable<Awaited<ReturnType<typeof createSupabaseServiceClient>>>, email: string) {
+  const normalized = email.trim().toLowerCase();
+  const { data: profile } = await admin.from("profiles").select("id").ilike("email", normalized).maybeSingle();
+  if (profile?.id) {
+    const { data } = await admin.auth.admin.getUserById(profile.id);
+    if (data.user) return data.user;
+  }
+  const { data } = await admin.auth.admin.listUsers({ perPage: 200 });
+  return data.users.find((user) => user.email?.toLowerCase() === normalized) ?? null;
 }
 
 function publicLoginError(message: string) {
@@ -50,7 +88,7 @@ async function sendProspectAiSignupConfirmation(input: {
   const admin = await createSupabaseServiceClient();
   if (!admin) return "unavailable";
 
-  const { data, error } = await admin.auth.admin.generateLink({
+  const signup = await admin.auth.admin.generateLink({
     type: "signup",
     email: input.email,
     password: input.password,
@@ -62,20 +100,30 @@ async function sendProspectAiSignupConfirmation(input: {
       redirectTo: `${input.origin}/dashboard`,
     },
   });
-  if (error) {
-    const lower = error.message.toLowerCase();
-    if (lower.includes("already") || lower.includes("registered") || lower.includes("exists")) {
+
+  let properties = signup.data.properties;
+  if (signup.error) {
+    if (!alreadyRegistered(signup.error.message)) {
+      console.error("[auth] signup link failed", signup.error.message);
+      return "unavailable";
+    }
+
+    const existing = await findAuthUserByEmail(admin, input.email);
+    if (existing?.email_confirmed_at) return "exists";
+
+    const retry = await admin.auth.admin.generateLink({
+      type: "magiclink",
+      email: input.email,
+      options: { redirectTo: `${input.origin}/dashboard` },
+    });
+    if (retry.error) {
+      console.error("[auth] confirmation resend failed", retry.error.message);
       return "exists";
     }
-    console.error("[auth] signup link failed", error.message);
-    return "unavailable";
+    properties = retry.data.properties;
   }
 
-  const hashedToken = data.properties?.hashed_token;
-  const verificationType = data.properties?.verification_type || "signup";
-  const confirmUrl = hashedToken
-    ? `${input.origin}/auth/confirm?token_hash=${encodeURIComponent(hashedToken)}&type=${encodeURIComponent(verificationType)}`
-    : data.properties?.action_link;
+  const confirmUrl = confirmUrlFromLink(input.origin, properties);
   if (!confirmUrl) return "send_failed";
 
   const sent = await sendSignupConfirmationEmail({
@@ -219,9 +267,14 @@ export async function registerAction(_prev: ActionState, formData: FormData): Pr
     companyName: parsed.data.companyName,
     origin,
   });
-  if (confirmation === "sent" || confirmation === "exists") {
+  if (confirmation === "sent") {
     return {
       success: "Check your email to confirm your account, then log in to open your workspace.",
+    };
+  }
+  if (confirmation === "exists") {
+    return {
+      success: "This email already has an account. Log in instead.",
     };
   }
   if (confirmation === "send_failed") {
