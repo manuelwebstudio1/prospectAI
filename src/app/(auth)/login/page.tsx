@@ -12,9 +12,15 @@ export const metadata: Metadata = pageMetadata({
 export default async function LoginPage({
   searchParams,
 }: {
-  searchParams: Promise<{ next?: string }>;
+  searchParams: Promise<{ next?: string; confirmed?: string; error?: string }>;
 }) {
-  const { next } = await searchParams;
+  const { next, confirmed, error } = await searchParams;
   const safe = next?.startsWith("/oauth/authorize") ? next : undefined;
-  return <LoginForm next={safe} />;
+  const notice =
+    confirmed === "1"
+      ? "Email confirmed. Log in to open your workspace."
+      : error === "confirm"
+        ? "That confirmation link is invalid or has expired. Try registering again or log in."
+        : undefined;
+  return <LoginForm next={safe} notice={notice} errorNotice={error === "confirm"} />;
 }

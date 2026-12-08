@@ -18,7 +18,15 @@ function DevNotice() {
   );
 }
 
-export function LoginForm({ next }: { next?: string }) {
+export function LoginForm({
+  next,
+  notice,
+  errorNotice,
+}: {
+  next?: string;
+  notice?: string;
+  errorNotice?: boolean;
+}) {
   const [state, action, pending] = useActionState<ActionState, FormData>(loginAction, null);
   return (
     <div>
@@ -27,6 +35,9 @@ export function LoginForm({ next }: { next?: string }) {
       <form action={action} className="mt-6 space-y-4">
         {next ? <input type="hidden" name="next" value={next} /> : null}
         <DevNotice />
+        {notice ? (
+          <p className={errorNotice ? "text-sm text-red-600" : "text-sm text-emerald-700"}>{notice}</p>
+        ) : null}
         <div className="space-y-2">
           <Label htmlFor="email">Email</Label>
           <Input id="email" name="email" type="email" autoComplete="email" required />
@@ -61,7 +72,7 @@ export function RegisterForm() {
     <div>
       <h1 className="text-2xl font-bold tracking-tight">Create your workspace</h1>
       <p className="mt-1 text-sm text-muted-foreground">
-        7-day trial. After you sign up you land in your dashboard — no extra setup wall.
+        7-day trial. We email a ProspectAI confirmation link, then you can open your dashboard.
       </p>
       <form action={action} className="mt-6 space-y-4">
         <DevNotice />

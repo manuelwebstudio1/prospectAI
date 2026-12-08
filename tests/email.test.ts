@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import {
   otpEmailTemplate,
   passwordResetEmailTemplate,
+  signupConfirmationEmailTemplate,
   paymentConfirmationEmailTemplate,
   subscriptionActivatedEmailTemplate,
   subscriptionExpiryEmailTemplate,
@@ -26,6 +27,12 @@ describe("ProspectAI email templates", () => {
     expect(otpEmailTemplate({ name: "Ama", code: "482911" }).html).toContain("482911");
     expect(passwordResetEmailTemplate({ name: "Ama", resetUrl: "https://prospectai.live/reset" }).html).toContain(
       "/reset",
+    );
+    expect(
+      signupConfirmationEmailTemplate({ name: "Ama", confirmUrl: "https://prospectai.live/auth/confirm" }).html,
+    ).toContain("/auth/confirm");
+    expect(signupConfirmationEmailTemplate({ name: "Ama", confirmUrl: "https://prospectai.live/auth/confirm" }).subject).toMatch(
+      /Confirm/,
     );
     expect(
       paymentConfirmationEmailTemplate({

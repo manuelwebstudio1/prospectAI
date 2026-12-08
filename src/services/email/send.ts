@@ -2,6 +2,7 @@ import { env } from "@/lib/env";
 import {
   otpEmailTemplate,
   passwordResetEmailTemplate,
+  signupConfirmationEmailTemplate,
   paymentConfirmationEmailTemplate,
   subscriptionActivatedEmailTemplate,
   subscriptionExpiryEmailTemplate,
@@ -16,6 +17,7 @@ export type EmailKind =
   | "test"
   | "welcome"
   | "otp"
+  | "signup_confirmation"
   | "password_reset"
   | "payment_confirmation"
   | "subscription_activation"
@@ -111,6 +113,10 @@ export async function sendWelcomeEmail(input: { to: string; name: string }) {
 
 export async function sendOtpEmail(input: { to: string; name: string; code: string }) {
   return deliver("otp", input.to, otpEmailTemplate(input));
+}
+
+export async function sendSignupConfirmationEmail(input: { to: string; name: string; confirmUrl: string }) {
+  return deliver("signup_confirmation", input.to, signupConfirmationEmailTemplate(input));
 }
 
 export async function sendPasswordResetEmail(input: { to: string; name: string; resetUrl: string }) {

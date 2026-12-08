@@ -77,6 +77,21 @@ export function otpEmailTemplate(input: { name: string; code: string }): EmailCo
   });
 }
 
+export function signupConfirmationEmailTemplate(input: { name: string; confirmUrl: string }): EmailContent {
+  return branded({
+    subject: "Confirm your ProspectAI email",
+    preview: "Confirm your email to open your workspace.",
+    heading: "Confirm your email",
+    paragraphs: [
+      `Hi ${input.name},`,
+      "Confirm your email to finish creating your ProspectAI workspace. This link expires in 24 hours.",
+      "If you did not create an account, you can ignore this email.",
+    ],
+    ctaLabel: "Confirm email",
+    ctaHref: input.confirmUrl,
+  });
+}
+
 export function passwordResetEmailTemplate(input: { name: string; resetUrl: string }): EmailContent {
   return branded({
     subject: "Reset your ProspectAI password",

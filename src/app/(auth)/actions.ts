@@ -37,6 +37,55 @@ function safeOAuthNext(raw: unknown) {
   return value;
 }
 
+async function sendProspectAiSignupConfirmation(input: {
+  email: string;
+  password: string;
+  fullName: string;
+  companyName?: string;
+  origin: string;
+}): Promise<"sent" | "exists" | "unavailable" | "send_failed"> {
+  const { isEmailConfigured, sendSignupConfirmationEmail } = await import("@/services/email/send");
+  if (!isEmailConfigured()) return "unavailable";
+
+  const admin = await createSupabaseServiceClient();
+  if (!admin) return "unavailable";
+
+  const { data, error } = await admin.auth.admin.generateLink({
+    type: "signup",
+    email: input.email,
+    password: input.password,
+    options: {
+      data: {
+        full_name: input.fullName,
+        company_name: input.companyName ?? "",
+      },
+      redirectTo: `${input.origin}/dashboard`,
+    },
+  });
+  if (error) {
+    const lower = error.message.toLowerCase();
+    if (lower.includes("already") || lower.includes("registered") || lower.includes("exists")) {
+      return "exists";
+    }
+    console.error("[auth] signup link failed", error.message);
+    return "unavailable";
+  }
+
+  const hashedToken = data.properties?.hashed_token;
+  const verificationType = data.properties?.verification_type || "signup";
+  const confirmUrl = hashedToken
+    ? `${input.origin}/auth/confirm?token_hash=${encodeURIComponent(hashedToken)}&type=${encodeURIComponent(verificationType)}`
+    : data.properties?.action_link;
+  if (!confirmUrl) return "send_failed";
+
+  const sent = await sendSignupConfirmationEmail({
+    to: input.email,
+    name: input.fullName,
+    confirmUrl,
+  });
+  return sent.ok ? "sent" : "send_failed";
+}
+
 async function enforceAuthRateLimit(kind: string, extraKey?: string): Promise<ActionState> {
   const ip = await clientIp();
   const ipLimit = rateLimit(`auth:${kind}:ip:${ip}`, kind === "login" ? 8 : 5, kind === "login" ? AUTH_WINDOW_MS : HOUR_MS);
@@ -162,10 +211,26 @@ export async function registerAction(_prev: ActionState, formData: FormData): Pr
     redirect("/dashboard");
   }
 
+  const origin = authOrigin();
+  const confirmation = await sendProspectAiSignupConfirmation({
+    email: parsed.data.email,
+    password: parsed.data.password,
+    fullName: parsed.data.fullName,
+    companyName: parsed.data.companyName,
+    origin,
+  });
+  if (confirmation === "sent" || confirmation === "exists") {
+    return {
+      success: "Check your email to confirm your account, then log in to open your workspace.",
+    };
+  }
+  if (confirmation === "send_failed") {
+    return { error: "Your account was created, but the confirmation email could not be sent. Try again in a few minutes." };
+  }
+
   const supabase = await createSupabaseServerClient();
   if (!supabase) return { error: "Authentication is not configured." };
 
-  const origin = authOrigin();
   const { data, error } = await supabase.auth.signUp({
     email: parsed.data.email,
     password: parsed.data.password,
@@ -174,7 +239,7 @@ export async function registerAction(_prev: ActionState, formData: FormData): Pr
         full_name: parsed.data.fullName,
         company_name: parsed.data.companyName ?? "",
       },
-      emailRedirectTo: `${origin}/login`,
+      emailRedirectTo: `${origin}/auth/confirm`,
     },
   });
   if (error) {
