@@ -1,10 +1,1 @@
-{
-  "redirects": [
-    {
-      "source": "/:path*",
-      "has": [{ "type": "host", "value": "www.prospectai.live" }],
-      "destination": "https://prospectai.live/:path*",
-      "permanent": true
-    }
-  ]
-}
+{}
