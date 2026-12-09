@@ -57,68 +57,33 @@ export default async function LeadsPage({
             No leads yet. Run a discovery campaign to populate this list.
           </div>
         ) : (
-          <>
-            <ul className="mobile-stack divide-y">
-              {leads.map((lead) => {
-                const name = lead.business?.name ?? "Unknown business";
-                const location =
-                  [lead.business?.city, lead.business?.country].filter(Boolean).join(", ") || "—";
-                return (
-                  <li key={lead.id} className="px-4 py-4">
-                    <Link href={`/dashboard/leads/${lead.id}`} className="font-medium hover:text-primary">
-                      {name}
-                    </Link>
-                    {lead.business?.is_sample ? (
-                      <p className="text-[10px] font-semibold uppercase tracking-wide text-amber-600">Sample</p>
-                    ) : null}
-                    <dl className="mt-3 grid grid-cols-[auto_1fr] gap-x-3 gap-y-2 text-sm">
-                      <dt className="text-muted-foreground">Industry</dt>
-                      <dd>{lead.business?.industry ?? "—"}</dd>
-                      <dt className="text-muted-foreground">Location</dt>
-                      <dd>{location}</dd>
-                      <dt className="text-muted-foreground">Website</dt>
-                      <dd>{websiteBadge(lead.business?.website_status)}</dd>
-                      <dt className="text-muted-foreground">Stage</dt>
-                      <dd className="capitalize">{lead.stage.replaceAll("_", " ")}</dd>
-                    </dl>
-                  </li>
-                );
-              })}
-            </ul>
-            <div className="desktop-table">
-              <table className="w-full min-w-[640px] text-left text-sm">
-                <thead className="border-b text-xs uppercase text-muted-foreground">
-                  <tr>
-                    <th className="px-5 py-3 font-medium">Business</th>
-                    <th className="px-5 py-3 font-medium">Industry</th>
-                    <th className="px-5 py-3 font-medium">Location</th>
-                    <th className="px-5 py-3 font-medium">Website</th>
-                    <th className="px-5 py-3 font-medium">Stage</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {leads.map((lead) => (
-                    <tr key={lead.id} className="border-b last:border-0">
-                      <td className="px-5 py-3">
-                        <Link href={`/dashboard/leads/${lead.id}`} className="font-medium hover:text-primary">
-                          {lead.business?.name ?? "Unknown business"}
-                        </Link>
-                        {lead.business?.is_sample ? (
-                          <p className="text-[10px] font-semibold uppercase tracking-wide text-amber-600">Sample</p>
-                        ) : null}
-                      </td>
-                      <td className="px-5 py-3">{lead.business?.industry ?? "—"}</td>
-                      <td className="px-5 py-3 text-muted-foreground">
-                        {[lead.business?.city, lead.business?.country].filter(Boolean).join(", ") || "—"}
-                      </td>
-                      <td className="px-5 py-3">{websiteBadge(lead.business?.website_status)}</td>
-                      <td className="px-5 py-3 capitalize">{lead.stage.replaceAll("_", " ")}</td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
-          </>
+          <ul className="divide-y">
+            {leads.map((lead) => {
+              const name = lead.business?.name ?? "Unknown business";
+              const location =
+                [lead.business?.city, lead.business?.country].filter(Boolean).join(", ") || "—";
+              return (
+                <li key={lead.id} className="px-4 py-4">
+                  <Link href={`/dashboard/leads/${lead.id}`} className="font-medium hover:text-primary">
+                    {name}
+                  </Link>
+                  {lead.business?.is_sample ? (
+                    <p className="text-[10px] font-semibold uppercase tracking-wide text-amber-600">Sample</p>
+                  ) : null}
+                  <dl className="mt-3 grid grid-cols-[auto_minmax(0,1fr)] gap-x-3 gap-y-2 text-sm">
+                    <dt className="text-muted-foreground">Industry</dt>
+                    <dd className="min-w-0 break-words">{lead.business?.industry ?? "—"}</dd>
+                    <dt className="text-muted-foreground">Location</dt>
+                    <dd className="min-w-0 break-words">{location}</dd>
+                    <dt className="text-muted-foreground">Website</dt>
+                    <dd>{websiteBadge(lead.business?.website_status)}</dd>
+                    <dt className="text-muted-foreground">Stage</dt>
+                    <dd className="capitalize">{lead.stage.replaceAll("_", " ")}</dd>
+                  </dl>
+                </li>
+              );
+            })}
+          </ul>
         )}
       </div>
     </div>

@@ -181,55 +181,24 @@ export function CampaignProgress({ initial }: { initial: Snapshot }) {
             Businesses appear here as they pass inspection and the campaign filter.
           </p>
         ) : (
-          <>
-            <ul className="mobile-stack divide-y border-t">
-              {snapshot.businesses.map((item) => (
-                <li key={item.id} className="px-4 py-4">
-                  <p className="font-medium">{item.name}</p>
-                  {item.is_sample ? (
-                    <p className="text-[10px] font-semibold uppercase tracking-wide text-amber-600">Sample</p>
-                  ) : null}
-                  <dl className="mt-3 grid grid-cols-[auto_1fr] gap-x-3 gap-y-2 text-sm">
-                    <dt className="text-muted-foreground">Location</dt>
-                    <dd>{[item.city, item.country].filter(Boolean).join(", ") || "—"}</dd>
-                    <dt className="text-muted-foreground">Website</dt>
-                    <dd>{websiteBadge(item.website_status)}</dd>
-                    <dt className="text-muted-foreground">Source</dt>
-                    <dd>{item.source}</dd>
-                  </dl>
-                </li>
-              ))}
-            </ul>
-            <div className="desktop-table">
-              <table className="w-full min-w-[640px] text-left text-sm">
-                <thead className="border-t text-[11px] uppercase tracking-wide text-muted-foreground">
-                  <tr>
-                    <th className="px-5 py-2 font-medium">Business</th>
-                    <th className="px-3 py-2 font-medium">Location</th>
-                    <th className="px-3 py-2 font-medium">Website</th>
-                    <th className="px-3 py-2 font-medium">Source</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {snapshot.businesses.map((item) => (
-                    <tr key={item.id} className="border-t">
-                      <td className="px-5 py-3">
-                        <p className="font-medium">{item.name}</p>
-                        {item.is_sample ? (
-                          <p className="text-[10px] font-semibold uppercase tracking-wide text-amber-600">Sample</p>
-                        ) : null}
-                      </td>
-                      <td className="px-3 py-3 text-muted-foreground">
-                        {[item.city, item.country].filter(Boolean).join(", ")}
-                      </td>
-                      <td className="px-3 py-3">{websiteBadge(item.website_status)}</td>
-                      <td className="px-3 py-3 text-muted-foreground">{item.source}</td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
-          </>
+          <ul className="divide-y border-t">
+            {snapshot.businesses.map((item) => (
+              <li key={item.id} className="px-4 py-4">
+                <p className="font-medium">{item.name}</p>
+                {item.is_sample ? (
+                  <p className="text-[10px] font-semibold uppercase tracking-wide text-amber-600">Sample</p>
+                ) : null}
+                <dl className="mt-3 grid grid-cols-[auto_minmax(0,1fr)] gap-x-3 gap-y-2 text-sm">
+                  <dt className="text-muted-foreground">Location</dt>
+                  <dd className="min-w-0 break-words">{[item.city, item.country].filter(Boolean).join(", ") || "—"}</dd>
+                  <dt className="text-muted-foreground">Website</dt>
+                  <dd>{websiteBadge(item.website_status)}</dd>
+                  <dt className="text-muted-foreground">Source</dt>
+                  <dd className="min-w-0 break-words">{item.source}</dd>
+                </dl>
+              </li>
+            ))}
+          </ul>
         )}
       </div>
     </div>

@@ -33,83 +33,39 @@ export default async function CampaignsPage() {
             </Button>
           </div>
         ) : (
-          <>
-            <ul className="mobile-stack divide-y">
-              {campaigns.map((campaign) => (
-                <li key={campaign.id} className="px-4 py-4">
-                  <Link href={`/dashboard/campaigns/${campaign.id}`} className="font-medium hover:text-primary">
-                    {campaign.name}
-                  </Link>
-                  <dl className="mt-3 grid grid-cols-[auto_1fr] gap-x-3 gap-y-2 text-sm">
-                    <dt className="text-muted-foreground">Location</dt>
-                    <dd>{campaign.city ?? "—"}</dd>
-                    <dt className="text-muted-foreground">Industry</dt>
-                    <dd>{campaign.industry ?? "—"}</dd>
-                    <dt className="text-muted-foreground">Progress</dt>
-                    <dd className="tabular">
-                      {campaign.progress.processed}/{campaign.progress.discovered || campaign.discovery_limit}
-                    </dd>
-                    <dt className="text-muted-foreground">Status</dt>
-                    <dd>
-                      <Badge
-                        variant={
-                          campaign.status === "running"
-                            ? "success"
-                            : campaign.status === "failed"
-                              ? "destructive"
-                              : "secondary"
-                        }
-                      >
-                        {campaign.status}
-                      </Badge>
-                    </dd>
-                  </dl>
-                </li>
-              ))}
-            </ul>
-            <div className="desktop-table">
-              <table className="w-full min-w-[640px] text-left text-sm">
-                <thead className="border-b text-xs uppercase text-muted-foreground">
-                  <tr>
-                    <th className="px-5 py-3 font-medium">Name</th>
-                    <th className="px-5 py-3 font-medium">Location</th>
-                    <th className="px-5 py-3 font-medium">Industry</th>
-                    <th className="px-5 py-3 font-medium">Progress</th>
-                    <th className="px-5 py-3 font-medium">Status</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {campaigns.map((campaign) => (
-                    <tr key={campaign.id} className="border-b last:border-0">
-                      <td className="px-5 py-3 font-medium">
-                        <Link href={`/dashboard/campaigns/${campaign.id}`} className="hover:text-primary">
-                          {campaign.name}
-                        </Link>
-                      </td>
-                      <td className="px-5 py-3 text-muted-foreground">{campaign.city ?? "—"}</td>
-                      <td className="px-5 py-3">{campaign.industry ?? "—"}</td>
-                      <td className="px-5 py-3 tabular text-muted-foreground">
-                        {campaign.progress.processed}/{campaign.progress.discovered || campaign.discovery_limit}
-                      </td>
-                      <td className="px-5 py-3">
-                        <Badge
-                          variant={
-                            campaign.status === "running"
-                              ? "success"
-                              : campaign.status === "failed"
-                                ? "destructive"
-                                : "secondary"
-                          }
-                        >
-                          {campaign.status}
-                        </Badge>
-                      </td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
-          </>
+          <ul className="divide-y">
+            {campaigns.map((campaign) => (
+              <li key={campaign.id} className="px-4 py-4">
+                <Link href={`/dashboard/campaigns/${campaign.id}`} className="font-medium hover:text-primary">
+                  {campaign.name}
+                </Link>
+                <dl className="mt-3 grid grid-cols-[auto_minmax(0,1fr)] gap-x-3 gap-y-2 text-sm">
+                  <dt className="text-muted-foreground">Location</dt>
+                  <dd className="min-w-0 break-words">{campaign.city ?? "—"}</dd>
+                  <dt className="text-muted-foreground">Industry</dt>
+                  <dd className="min-w-0 break-words">{campaign.industry ?? "—"}</dd>
+                  <dt className="text-muted-foreground">Progress</dt>
+                  <dd className="tabular">
+                    {campaign.progress.processed}/{campaign.progress.discovered || campaign.discovery_limit}
+                  </dd>
+                  <dt className="text-muted-foreground">Status</dt>
+                  <dd>
+                    <Badge
+                      variant={
+                        campaign.status === "running"
+                          ? "success"
+                          : campaign.status === "failed"
+                            ? "destructive"
+                            : "secondary"
+                      }
+                    >
+                      {campaign.status}
+                    </Badge>
+                  </dd>
+                </dl>
+              </li>
+            ))}
+          </ul>
         )}
       </div>
     </div>
