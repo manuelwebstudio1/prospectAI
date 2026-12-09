@@ -1,5 +1,6 @@
 "use client";
 
+import { useEffect, useState } from "react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { Home, Menu, Moon, Search, Sun } from "lucide-react";
@@ -40,6 +41,11 @@ export function AppHeader({
   const router = useRouter();
   const { theme, setTheme } = useTheme();
   const title = titleFromPath(pathname);
+  const [navOpen, setNavOpen] = useState(false);
+
+  useEffect(() => {
+    setNavOpen(false);
+  }, [pathname]);
 
   async function logout() {
     await fetch("/api/auth/logout", { method: "POST" });
@@ -49,14 +55,21 @@ export function AppHeader({
 
   return (
     <header className="sticky top-0 z-30 flex h-16 items-center gap-3 border-b bg-background/80 px-4 backdrop-blur-xl sm:px-6">
-      <Sheet>
+      <Sheet open={navOpen} onOpenChange={setNavOpen}>
         <SheetTrigger asChild>
           <Button variant="ghost" size="icon" className="lg:hidden">
             <Menu className="h-5 w-5" />
             <span className="sr-only">Open navigation</span>
           </Button>
         </SheetTrigger>
-        <SheetContent side="left" className="p-0">
+        <SheetContent
+          side="left"
+          className="p-0"
+          onClick={(event) => {
+            const target = event.target as HTMLElement | null;
+            if (target?.closest("a")) setNavOpen(false);
+          }}
+        >
           <AppSidebar user={user} plan={plan} />
         </SheetContent>
       </Sheet>
