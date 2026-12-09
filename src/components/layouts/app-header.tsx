@@ -63,38 +63,40 @@ export function AppHeader({
   }
 
   return (
-    <header className="sticky top-0 z-30 w-full border-b bg-background pt-[env(safe-area-inset-top)]">
-      <div className="flex h-14 w-full items-center gap-2 px-3 sm:h-16 sm:gap-3 sm:px-6">
-        <Sheet open={navOpen} onOpenChange={setNavOpen}>
-          <SheetTrigger asChild>
-            <Button variant="ghost" size="icon" className="shrink-0 lg:hidden">
-              <Menu className="h-5 w-5" />
-              <span className="sr-only">Open navigation</span>
-            </Button>
-          </SheetTrigger>
-          <SheetContent
-            side="left"
-            className="p-0"
-            onClick={(event) => {
-              const target = event.target as HTMLElement | null;
-              if (target?.closest("a")) setNavOpen(false);
-            }}
-          >
-            <AppSidebar user={user} plan={plan} />
-          </SheetContent>
-        </Sheet>
+    <header className="sticky top-0 z-30 inset-x-0 w-full border-b bg-background pt-[env(safe-area-inset-top,0px)]">
+      <div className="grid h-14 w-full grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-1 pl-1 pr-1 sm:h-16 sm:gap-3 sm:px-6">
+        <div className="lg:hidden">
+          <Sheet open={navOpen} onOpenChange={setNavOpen}>
+            <SheetTrigger asChild>
+              <Button variant="ghost" size="icon" className="h-10 w-10 shrink-0">
+                <Menu className="h-5 w-5" />
+                <span className="sr-only">Open navigation</span>
+              </Button>
+            </SheetTrigger>
+            <SheetContent
+              side="left"
+              className="p-0"
+              onClick={(event) => {
+                const target = event.target as HTMLElement | null;
+                if (target?.closest("a")) setNavOpen(false);
+              }}
+            >
+              <AppSidebar user={user} plan={plan} />
+            </SheetContent>
+          </Sheet>
+        </div>
 
-        <p className="min-w-0 flex-1 truncate text-sm font-semibold text-foreground sm:hidden">
+        <p className="min-w-0 truncate px-1 text-sm font-semibold text-foreground lg:hidden">
           {title}
         </p>
 
-        <div className="hidden items-center gap-2 text-sm text-muted-foreground sm:flex">
+        <div className="hidden items-center gap-2 text-sm text-muted-foreground lg:flex">
           <Home className="h-4 w-4" />
           <span>/</span>
           <span className="font-medium text-foreground">{title}</span>
         </div>
 
-        <div className="relative mx-auto hidden w-full max-w-md md:block">
+        <div className="relative mx-auto hidden w-full max-w-md lg:block">
           <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
           <Input
             placeholder="Search businesses, campaigns, leads..."
@@ -105,7 +107,7 @@ export function AppHeader({
           </kbd>
         </div>
 
-        <div className="ml-auto flex shrink-0 items-center gap-1.5">
+        <div className="flex shrink-0 items-center justify-end gap-0.5">
           <NotificationBell initial={notifications} />
           <Button
             variant="ghost"
