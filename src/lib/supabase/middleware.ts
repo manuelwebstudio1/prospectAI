@@ -24,7 +24,7 @@ export async function updateSession(request: NextRequest) {
       const url = request.nextUrl.clone();
       url.pathname = "/dashboard";
       url.search = "";
-      return NextResponse.redirect(url);
+      return NextResponse.redirect(url);s
     }
     return NextResponse.next({ request });
   }

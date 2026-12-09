@@ -19,10 +19,19 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { AppSidebar } from "@/components/layouts/app-sidebar";
+import { workspaceNav } from "@/config/navigation";
 import { initialsFromName } from "@/lib/utils";
 import type { CurrentUser, PlanUsage } from "@/types";
 
 function titleFromPath(pathname: string) {
+  const items = workspaceNav.flatMap((section) => section.items);
+  const match = items
+    .filter(
+      (item) =>
+        pathname === item.href || (item.href !== "/dashboard" && pathname.startsWith(item.href)),
+    )
+    .sort((a, b) => b.href.length - a.href.length)[0];
+  if (match) return match.label;
   if (pathname === "/dashboard") return "Overview";
   const last = pathname.split("/").filter(Boolean).pop() ?? "Overview";
   return last.replace(/-/g, " ").replace(/\b\w/g, (c) => c.toUpperCase());
@@ -54,86 +63,92 @@ export function AppHeader({
   }
 
   return (
-    <header className="sticky top-0 z-30 flex h-16 items-center gap-3 border-b bg-background/80 px-4 backdrop-blur-xl sm:px-6">
-      <Sheet open={navOpen} onOpenChange={setNavOpen}>
-        <SheetTrigger asChild>
-          <Button variant="ghost" size="icon" className="lg:hidden">
-            <Menu className="h-5 w-5" />
-            <span className="sr-only">Open navigation</span>
+    <header className="sticky top-0 z-30 w-full border-b bg-background pt-[env(safe-area-inset-top)]">
+      <div className="flex h-14 w-full items-center gap-2 px-3 sm:h-16 sm:gap-3 sm:px-6">
+        <Sheet open={navOpen} onOpenChange={setNavOpen}>
+          <SheetTrigger asChild>
+            <Button variant="ghost" size="icon" className="shrink-0 lg:hidden">
+              <Menu className="h-5 w-5" />
+              <span className="sr-only">Open navigation</span>
+            </Button>
+          </SheetTrigger>
+          <SheetContent
+            side="left"
+            className="p-0"
+            onClick={(event) => {
+              const target = event.target as HTMLElement | null;
+              if (target?.closest("a")) setNavOpen(false);
+            }}
+          >
+            <AppSidebar user={user} plan={plan} />
+          </SheetContent>
+        </Sheet>
+
+        <p className="min-w-0 flex-1 truncate text-sm font-semibold text-foreground sm:hidden">
+          {title}
+        </p>
+
+        <div className="hidden items-center gap-2 text-sm text-muted-foreground sm:flex">
+          <Home className="h-4 w-4" />
+          <span>/</span>
+          <span className="font-medium text-foreground">{title}</span>
+        </div>
+
+        <div className="relative mx-auto hidden w-full max-w-md md:block">
+          <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
+          <Input
+            placeholder="Search businesses, campaigns, leads..."
+            className="h-10 rounded-full bg-card pl-9 pr-14"
+          />
+          <kbd className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 rounded-md border bg-muted px-1.5 text-[10px] text-muted-foreground">
+            ⌘K
+          </kbd>
+        </div>
+
+        <div className="ml-auto flex shrink-0 items-center gap-1.5">
+          <NotificationBell initial={notifications} />
+          <Button
+            variant="ghost"
+            size="icon"
+            className="rounded-full"
+            aria-label="Toggle theme"
+            onClick={() => setTheme(theme === "dark" ? "light" : "dark")}
+          >
+            <Sun className="h-4 w-4 dark:hidden" />
+            <Moon className="hidden h-4 w-4 dark:block" />
           </Button>
-        </SheetTrigger>
-        <SheetContent
-          side="left"
-          className="p-0"
-          onClick={(event) => {
-            const target = event.target as HTMLElement | null;
-            if (target?.closest("a")) setNavOpen(false);
-          }}
-        >
-          <AppSidebar user={user} plan={plan} />
-        </SheetContent>
-      </Sheet>
-
-      <div className="hidden items-center gap-2 text-sm text-muted-foreground sm:flex">
-        <Home className="h-4 w-4" />
-        <span>/</span>
-        <span className="font-medium text-foreground">{title}</span>
-      </div>
-
-      <div className="relative mx-auto hidden w-full max-w-md md:block">
-        <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
-        <Input
-          placeholder="Search businesses, campaigns, leads..."
-          className="h-10 rounded-full bg-card pl-9 pr-14"
-        />
-        <kbd className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 rounded-md border bg-muted px-1.5 text-[10px] text-muted-foreground">
-          ⌘K
-        </kbd>
-      </div>
-
-      <div className="ml-auto flex items-center gap-1.5">
-        <NotificationBell initial={notifications} />
-        <Button
-          variant="ghost"
-          size="icon"
-          className="rounded-full"
-          aria-label="Toggle theme"
-          onClick={() => setTheme(theme === "dark" ? "light" : "dark")}
-        >
-          <Sun className="h-4 w-4 dark:hidden" />
-          <Moon className="hidden h-4 w-4 dark:block" />
-        </Button>
-        <DropdownMenu>
-          <DropdownMenuTrigger asChild>
-            <button
-              type="button"
-              className="flex h-9 w-9 items-center justify-center rounded-full bg-primary text-xs font-bold text-white"
-              aria-label="Account menu"
-            >
-              {initialsFromName(user.fullName)}
-            </button>
-          </DropdownMenuTrigger>
-          <DropdownMenuContent align="end">
-            <DropdownMenuLabel>
-              <div className="text-sm font-semibold">{user.fullName}</div>
-              <div className="text-xs font-normal text-muted-foreground">{user.email}</div>
-            </DropdownMenuLabel>
-            <DropdownMenuSeparator />
-            {user.platformRole === "admin" || user.platformRole === "super_admin" ? (
+          <DropdownMenu>
+            <DropdownMenuTrigger asChild>
+              <button
+                type="button"
+                className="flex h-9 w-9 items-center justify-center rounded-full bg-primary text-xs font-bold text-white"
+                aria-label="Account menu"
+              >
+                {initialsFromName(user.fullName)}
+              </button>
+            </DropdownMenuTrigger>
+            <DropdownMenuContent align="end">
+              <DropdownMenuLabel>
+                <div className="text-sm font-semibold">{user.fullName}</div>
+                <div className="text-xs font-normal text-muted-foreground">{user.email}</div>
+              </DropdownMenuLabel>
+              <DropdownMenuSeparator />
+              {user.platformRole === "admin" || user.platformRole === "super_admin" ? (
+                <DropdownMenuItem asChild>
+                  <Link href="/admin">Admin console</Link>
+                </DropdownMenuItem>
+              ) : null}
               <DropdownMenuItem asChild>
-                <Link href="/admin">Admin console</Link>
+                <Link href="/dashboard/settings">Settings</Link>
               </DropdownMenuItem>
-            ) : null}
-            <DropdownMenuItem asChild>
-              <Link href="/dashboard/settings">Settings</Link>
-            </DropdownMenuItem>
-            <DropdownMenuItem asChild>
-              <Link href="/dashboard/billing">Billing</Link>
-            </DropdownMenuItem>
-            <DropdownMenuSeparator />
-            <DropdownMenuItem onClick={logout}>Log out</DropdownMenuItem>
-          </DropdownMenuContent>
-        </DropdownMenu>
+              <DropdownMenuItem asChild>
+                <Link href="/dashboard/billing">Billing</Link>
+              </DropdownMenuItem>
+              <DropdownMenuSeparator />
+              <DropdownMenuItem onClick={logout}>Log out</DropdownMenuItem>
+            </DropdownMenuContent>
+          </DropdownMenu>
+        </div>
       </div>
     </header>
   );

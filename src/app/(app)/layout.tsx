@@ -44,7 +44,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
           <AppSidebar user={user} plan={plan} />
         </div>
       </div>
-      <div className="flex min-w-0 flex-1 flex-col">
+      <div className="flex min-w-0 w-full flex-1 flex-col">
         <AppHeader user={user} plan={plan} notifications={notifications} />
         <main className="flex-1 px-4 py-5 sm:px-6">
           <SubscriptionGate plan={plan} isAdmin={admin}>
