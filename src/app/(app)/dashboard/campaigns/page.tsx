@@ -34,7 +34,7 @@ export default async function CampaignsPage() {
           </div>
         ) : (
           <>
-            <ul className="divide-y md:hidden">
+            <ul className="mobile-stack divide-y">
               {campaigns.map((campaign) => (
                 <li key={campaign.id} className="px-4 py-4">
                   <Link href={`/dashboard/campaigns/${campaign.id}`} className="font-medium hover:text-primary">
@@ -67,7 +67,7 @@ export default async function CampaignsPage() {
                 </li>
               ))}
             </ul>
-            <div className="hidden overflow-x-auto overscroll-x-contain md:block">
+            <div className="desktop-table">
               <table className="w-full min-w-[640px] text-left text-sm">
                 <thead className="border-b text-xs uppercase text-muted-foreground">
                   <tr>

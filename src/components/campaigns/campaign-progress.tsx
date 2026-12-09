@@ -182,7 +182,7 @@ export function CampaignProgress({ initial }: { initial: Snapshot }) {
           </p>
         ) : (
           <>
-            <ul className="divide-y border-t md:hidden">
+            <ul className="mobile-stack divide-y border-t">
               {snapshot.businesses.map((item) => (
                 <li key={item.id} className="px-4 py-4">
                   <p className="font-medium">{item.name}</p>
@@ -200,7 +200,7 @@ export function CampaignProgress({ initial }: { initial: Snapshot }) {
                 </li>
               ))}
             </ul>
-            <div className="hidden overflow-x-auto overscroll-x-contain md:block">
+            <div className="desktop-table">
               <table className="w-full min-w-[640px] text-left text-sm">
                 <thead className="border-t text-[11px] uppercase tracking-wide text-muted-foreground">
                   <tr>

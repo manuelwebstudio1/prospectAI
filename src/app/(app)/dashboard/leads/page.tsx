@@ -58,7 +58,7 @@ export default async function LeadsPage({
           </div>
         ) : (
           <>
-            <ul className="divide-y md:hidden">
+            <ul className="mobile-stack divide-y">
               {leads.map((lead) => {
                 const name = lead.business?.name ?? "Unknown business";
                 const location =
@@ -85,7 +85,7 @@ export default async function LeadsPage({
                 );
               })}
             </ul>
-            <div className="hidden overflow-x-auto overscroll-x-contain md:block">
+            <div className="desktop-table">
               <table className="w-full min-w-[640px] text-left text-sm">
                 <thead className="border-b text-xs uppercase text-muted-foreground">
                   <tr>
