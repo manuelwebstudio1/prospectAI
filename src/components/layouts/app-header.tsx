@@ -63,9 +63,9 @@ export function AppHeader({
   }
 
   return (
-    <header className="sticky top-0 z-30 inset-x-0 w-full border-b bg-background pt-[env(safe-area-inset-top,0px)]">
-      <div className="grid h-14 w-full grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-1 pl-1 pr-1 sm:h-16 sm:gap-3 sm:px-6">
-        <div className="lg:hidden">
+    <header className="sticky top-0 z-30 w-full border-b bg-background pt-[env(safe-area-inset-top,0px)]">
+      <div className="flex h-14 w-full items-center sm:h-16 sm:px-6">
+        <div className="shrink-0 lg:hidden">
           <Sheet open={navOpen} onOpenChange={setNavOpen}>
             <SheetTrigger asChild>
               <Button variant="ghost" size="icon" className="h-10 w-10 shrink-0">
@@ -86,17 +86,17 @@ export function AppHeader({
           </Sheet>
         </div>
 
-        <p className="min-w-0 truncate px-1 text-sm font-semibold text-foreground lg:hidden">
+        <p className="min-w-0 flex-1 truncate px-1 text-sm font-semibold text-foreground lg:hidden">
           {title}
         </p>
 
-        <div className="hidden items-center gap-2 text-sm text-muted-foreground lg:flex">
+        <div className="hidden shrink-0 items-center gap-2 text-sm text-muted-foreground lg:flex">
           <Home className="h-4 w-4" />
           <span>/</span>
           <span className="font-medium text-foreground">{title}</span>
         </div>
 
-        <div className="relative mx-auto hidden w-full max-w-md lg:block">
+        <div className="relative mx-auto hidden min-w-0 w-full max-w-md flex-1 lg:block">
           <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
           <Input
             placeholder="Search businesses, campaigns, leads..."
@@ -107,7 +107,7 @@ export function AppHeader({
           </kbd>
         </div>
 
-        <div className="flex shrink-0 items-center justify-end gap-0.5">
+        <div className="ml-auto flex shrink-0 items-center gap-0">
           <NotificationBell initial={notifications} />
           <Button
             variant="ghost"
@@ -123,7 +123,7 @@ export function AppHeader({
             <DropdownMenuTrigger asChild>
               <button
                 type="button"
-                className="flex h-9 w-9 items-center justify-center rounded-full bg-primary text-xs font-bold text-white"
+                className="mr-0 flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-primary text-xs font-bold text-white"
                 aria-label="Account menu"
               >
                 {initialsFromName(user.fullName)}

@@ -38,15 +38,15 @@ export default async function AppLayout({ children }: { children: React.ReactNod
   const admin = isPlatformAdmin(user);
 
   return (
-    <div className="flex min-h-screen bg-background">
+    <div className="flex min-h-screen overflow-x-clip bg-background">
       <div className="hidden lg:block">
         <div className="sticky top-0 h-screen">
           <AppSidebar user={user} plan={plan} />
         </div>
       </div>
-      <div className="flex min-w-0 w-full flex-1 flex-col">
+      <div className="flex min-w-0 w-full max-w-full flex-1 flex-col overflow-x-clip">
         <AppHeader user={user} plan={plan} notifications={notifications} />
-        <main className="flex-1 px-4 py-5 sm:px-6">
+        <main className="min-w-0 flex-1 overflow-x-clip px-4 py-5 sm:px-6">
           <SubscriptionGate plan={plan} isAdmin={admin}>
             {children}
           </SubscriptionGate>

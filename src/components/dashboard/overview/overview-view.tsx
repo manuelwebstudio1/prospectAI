@@ -15,7 +15,7 @@ import type { DashboardOverview } from "@/types";
 
 export function OverviewView({ data }: { data: DashboardOverview }) {
   return (
-    <div className="space-y-5 animate-enter">
+    <div className="min-w-0 space-y-5 animate-enter">
       {data.isPreviewData ? (
         <div className="rounded-xl border border-amber-200 bg-amber-50 px-4 py-2.5 text-sm text-amber-900">
           Development preview data is shown because the workspace has no live records yet.
@@ -23,8 +23,8 @@ export function OverviewView({ data }: { data: DashboardOverview }) {
         </div>
       ) : null}
 
-      <div className="grid gap-5 xl:grid-cols-[minmax(0,1fr)_280px]">
-        <div className="space-y-5">
+      <div className="grid min-w-0 gap-5 xl:grid-cols-[minmax(0,1fr)_280px]">
+        <div className="min-w-0 space-y-5">
           <WelcomeBanner name={data.userName} isEmpty={data.totalBusinesses === 0 && !data.isPreviewData} />
           <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
             {data.kpis.map((kpi) => (
